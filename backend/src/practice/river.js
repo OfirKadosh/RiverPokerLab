@@ -15,9 +15,9 @@ const templates = {
   ],
 };
 
-function makeRiverSpot(mode, choose = randomInt) {
+function makeRiverSpot(mode, choose = randomInt, templateIndex) {
   const choices = templates[mode];
-  const { pot, stack, weakerWeight, outside } = choices[choose(choices.length)];
+  const { pot, stack, weakerWeight, outside } = choices[templateIndex ?? choose(choices.length)];
   const suits = "shdc";
   const shift = choose(suits.length);
   const cards = (values) => values.map((card) => card[0] + suits[(suits.indexOf(card[1]) + shift) % suits.length]);

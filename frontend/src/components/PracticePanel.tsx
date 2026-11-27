@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { signedValueClass } from "../lib/signedValue";
 import { AchievementCelebration, PracticeAchievements } from "./PracticeAchievements";
 import { apiClient } from "../lib/api";
@@ -14,7 +14,11 @@ type Spot = {
   hand: string[];
   pot: number;
   toCall: number;
-  range: { cards: string[]; percent: number }[];
+  range?: { cards: string[]; percent: number }[];
+  rangeText?: string;
+  rangeAction?: string;
+  actionRangeText?: string;
+  source?: "guided" | "guided-followup" | "saved";
   actions: Action[];
   fieldStacks?: number[];
   payouts?: number[];
@@ -47,7 +51,32 @@ function DecisionValue({ value }: { value: number }) {
   return <strong className={signedValueClass(shown)}>{shown > 0 ? "+" : ""}{number(shown)}</strong>;
 }
 
-export function PracticePanel() {
+function PracticeExplanation({ spot, result }: { spot: Spot; result: Result }) {
+  const fold = result.actions.find(action => action.type === "fold")!;
+  const call = result.actions.find(action => action.type === "call")!;
+  const tournament = spot.mode === "tournament";
+  const prizeGap = (call.prizeEv ?? 0) - (fold.prizeEv ?? 0);
+  const chipGap = call.chipEv - fold.chipEv;
+  const gap = tournament ? prizeGap : chipGap;
+  const metric = tournament ? "prize units" : "chips";
+  const guided = spot.source === "guided" || spot.source === "guided-followup";
+  return <div>
+    <h3>Why this decision?</h3>
+    {guided && <p>Calling costs {number(spot.toCall)} chips. The final pot would be {number(spot.pot + spot.toCall)} chips.
+      You need {number(100 * spot.toCall / (spot.pot + spot.toCall))}% equity to break even.
+      Against the shown range you have {number(100 * (call.chipEv + spot.toCall) / (spot.pot + spot.toCall))}%.</p>}
+    {!guided && <p>The call costs {number(spot.toCall)} chips. With the shown holdings, calling returns an estimated {number(call.chipEv + spot.toCall)} chips from the pot on average.</p>}
+    <p>{result.accepted.length === 2
+      ? `The two actions are within ${number(result.tolerance)} ${metric} in expected value.`
+      : `${gap > 0 ? "Call" : "Fold"} gains ${number(Math.abs(gap))} ${metric} in expected value over ${gap > 0 ? "folding" : "calling"}.`}</p>
+    {tournament && <p>ICM values the remaining stacks using the payout structure. {chipGap > 0 && prizeGap < 0
+      ? "Here, the call gains chips but loses expected prize value."
+      : "Use the prize EV above to compare the tournament decisions."}</p>}
+    {spot.source === "guided-followup" && <p>The pot, call size and cards stayed the same. The opponent shoved more often with the weaker pair, which made the call profitable in this example.</p>}
+  </div>;
+}
+
+export function PracticePanel({ savedSpotId }: { savedSpotId?: string }) {
   const [mode, setMode] = useState<Mode>("cash");
   const [spot, setSpot] = useState<Spot>();
   const [result, setResult] = useState<Result>();
@@ -66,10 +95,11 @@ export function PracticePanel() {
     return () => {
       controller.abort();
       pending.current?.abort();
+      pending.current = undefined;
     };
   }, []);
 
-  async function request(path: string, body: object, receive: (data: Record<string, unknown>) => void) {
+  const request = useCallback(async (path: string, body: object, receive: (data: Record<string, unknown>) => void) => {
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
@@ -83,17 +113,28 @@ export function PracticePanel() {
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Practice is temporarily unavailable.");
     } finally {
-      pending.current = undefined;
-      if (!controller.signal.aborted) setBusy(false);
+      if (pending.current === controller) {
+        pending.current = undefined;
+        setBusy(false);
+      }
     }
+  }, []);
+
+  function receiveSpot(data: Record<string, unknown>) {
+    setSpot(data.spot as Spot);
+    setResult(undefined);
   }
 
-  function newSpot() {
-    void request("/practice/spots", { mode }, (data) => {
-      setSpot(data.spot as Spot);
-      setResult(undefined);
-    });
+  function newSpot(source?: Spot["source"]) {
+    void request("/practice/spots", { mode, source,
+      ...(source === "saved" ? { savedSpotId } : {}),
+      ...(source === "guided-followup" ? { previousId: spot?.id } : {}),
+    }, receiveSpot);
   }
+
+  useEffect(() => {
+    if (savedSpotId) void request("/practice/spots", { source: "saved", savedSpotId }, receiveSpot);
+  }, [request, savedSpotId]);
 
   function answer(action: Action) {
     if (!spot || result) return;
@@ -112,7 +153,7 @@ export function PracticePanel() {
     <>
       <section className="sidebar-section">
         <div className="section-heading"><h2>River practice</h2></div>
-        <p className="field-help">Heads-up Hold'em. You checked the river and face an all-in.</p>
+        <p className="field-help">Heads-up Hold'em. Practice calling or folding when a river wager closes the action.</p>
         <label className="field-label">
           Game mode
           <select value={mode} disabled={busy} onChange={(event) => {
@@ -125,22 +166,28 @@ export function PracticePanel() {
             <option value="tournament">Tournament · ICM</option>
           </select>
         </label>
-        <button type="button" className="primary-button" disabled={busy} onClick={newSpot}>New spot</button>
+        <button type="button" className="primary-button" disabled={busy} onClick={() => newSpot()}>New spot</button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => newSpot("guided")}>Start guided lesson</button>
+        {savedSpotId && error && <button type="button" className="secondary-button" disabled={busy} onClick={() => newSpot("saved")}>Retry saved hand</button>}
         {busy && <LoadingIndicator label="Loading practice…" />}
         {error && <p role="alert" className="validation-note">{error}</p>}
       </section>
       {spot && <section className="sidebar-section">
-        <h2>Fold or call?</h2>
+        <h2>{spot.source === "saved" ? "Practice a saved hand" : spot.source === "guided" ? "Guided lesson · Pot odds" :
+          spot.source === "guided-followup" ? "Try it again · One change" : "Fold or call?"}</h2>
+        {spot.source === "guided" && !result && <p>Tip: Compare your chance of winning against this range with the fraction of the final pot that the call costs.</p>}
+        {spot.source === "guided-followup" && <p>The opponent now shoves the weaker pair more often. Would you change your decision?</p>}
         <p className="field-help">Pot after the shove: {spot.pot} chips · To call: {spot.toCall} chips</p>
         <h3>Board</h3>
         <div className="river-board">{spot.board.map((card) => <Card key={card} value={card} small />)}</div>
         <h3>Your hand</h3>
         <div className="river-board">{spot.hand.map((card) => <Card key={card} value={card} small />)}</div>
-        <p className="field-help">Opponent's assumed shoving range</p>
-        <ul>{spot.range.map(({ cards, percent }) => <li key={cards.join("")}>{cards.join(" ")} · {percent}%</li>)}</ul>
+        <p className="field-help">Opponent's assumed holdings</p>
+        <ul>{spot.range?.map(({ cards, percent }) => <li key={cards.join("")}>{cards.join(" ")} · {percent}%</li>)}</ul>
+        {spot.rangeText && <p>{spot.rangeText}{spot.actionRangeText && <> · {spot.rangeAction} weights {spot.actionRangeText}</>}</p>}
         {spot.mode === "tournament" && (
           <p className="field-help">
-            Hand-start stacks (you, opponent, third player): {spot.fieldStacks?.join(" / ")} chips.
+            Hand-start stacks (you, opponent, other players): {spot.fieldStacks?.join(" / ")} chips.
             Remaining prizes: {spot.payouts?.join(" / ")} prize units.
           </p>
         )}
@@ -151,7 +198,7 @@ export function PracticePanel() {
           ))}
         </div>
         {result && <div className="inline-note" role="status">
-          <strong>{result.correct ? "Accepted" : "Try another spot"} · You chose {labels[result.selected]}</strong>
+          <strong>{result.correct ? "Accepted" : "Review this decision"} · You chose {labels[result.selected]}</strong>
           <p>Best within {number(result.tolerance)} {spot.mode === "cash" ? "chips" : "prize units"}: {result.accepted.map((action) => labels[action]).join(" or ")}.</p>
           <ul>{result.actions.map(({ type, chipEv, prizeEv }) => (
             <li key={type}>
@@ -161,11 +208,9 @@ export function PracticePanel() {
               )}
             </li>
           ))}</ul>
-          <p className="field-help">
-            {spot.mode === "cash"
-              ? "Cash grades the chip EV from calling against the assumed range or folding."
-              : "Tournament grades expected prizes across the remaining field using ICM. A call can gain chips and still reduce expected prizes."}
-          </p>
+          <PracticeExplanation spot={spot} result={result} />
+          {spot.source === "guided" && <button type="button" className="primary-button" disabled={busy}
+            onClick={() => newSpot("guided-followup")}>Try the variation</button>}
         </div>}
       </section>}
       <section className="sidebar-section" aria-label="Practice progress">

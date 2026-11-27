@@ -33,7 +33,21 @@ test("Practice withholds feedback, scopes spots to the account, and grades only 
   const app = express();
   app.use(express.json());
   app.use((req, res, next) => { req.user = { id: req.get("X-Test-User") }; next(); });
-  app.use("/practice", practiceRoutes((req, res, kind, input) => executeTask(kind, input), memoryPracticeProgress()));
+  const savedId = "a".repeat(24);
+  const saved = {
+    gameType: "holdem", gameMode: "cash", board: ["2s", "3d", "7h", "8c", "9s"], potSize: 150,
+    players: [[], ["Qh", "Qc"]],
+    playerInputs: [{ type: "range", range: "AhAc@60%, ThTc@40%" }, { type: "hand", cards: ["Qh", "Qc"] }],
+    tableState: { seats: [{ id: 1 }, { id: 4 }], betting: { actions: [] } },
+    decisionAnalysis: {
+      available: true, scope: "closing-all-in-call", method: "exact",
+      heroSeatId: 4, callCost: 50, foldEV: 0, callEV: 30,
+    },
+  };
+  app.use("/practice", practiceRoutes(
+    (req, res, kind, input) => executeTask(kind, input), memoryPracticeProgress(),
+    async (owner, id) => owner === "alice" && id === savedId ? saved : null,
+  ));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve) => server.close(resolve)));
@@ -63,6 +77,32 @@ test("Practice withholds feedback, scopes spots to the account, and grades only 
   assert.deepEqual((await reload.json()).progress, first.body.progress);
   const other = await fetch(base, { headers: { "X-Test-User": "bob" } });
   assert.equal((await other.json()).progress.answered, 0);
+
+  const guided = (await post("/spots", { source: "guided" })).body.spot;
+  const followup = { source: "guided-followup", previousId: guided.id };
+  assert.equal((await post("/spots", followup)).status, 404);
+  const guideAnswer = await post(`/spots/${guided.id}/answer`, { action: "fold" });
+  assert.deepEqual(guideAnswer.body.result.accepted, ["fold"]);
+  assert.equal((await post("/spots", followup, "bob")).status, 404);
+  const variation = (await post("/spots", followup)).body.spot;
+  for (const key of ["pot", "toCall", "board", "hand"]) assert.deepEqual(guided[key], variation[key]);
+  assert.notDeepEqual(guided.range, variation.range);
+  const variantAnswer = await post(`/spots/${variation.id}/answer`, { action: "call" });
+  assert.deepEqual(variantAnswer.body.result.accepted, ["call"]);
+
+  const openSaved = { source: "saved", savedSpotId: savedId };
+  assert.equal((await post("/spots", openSaved, "bob")).status, 404);
+  const savedExercise = await post("/spots", openSaved);
+  assert.equal(savedExercise.status, 201);
+  assert.deepEqual(savedExercise.body.spot.hand, ["Qh", "Qc"]);
+  assert.equal(savedExercise.body.spot.rangeText, saved.playerInputs[0].range);
+  assert.equal(JSON.stringify(savedExercise.body).includes("chipEv"), false);
+  const savedAnswer = await post(`/spots/${savedExercise.body.spot.id}/answer`, { action: "fold" });
+  assert.equal(savedAnswer.body.result.correct, false);
+  assert.equal(savedAnswer.body.result.actions[1].chipEv, 30);
+  saved.decisionAnalysis.method = "monteCarlo";
+  assert.equal((await post("/spots", openSaved)).status, 422);
+
 });
 
 test("Progress counts each exercise once across concurrent replies and follows the account's local day", async () => {

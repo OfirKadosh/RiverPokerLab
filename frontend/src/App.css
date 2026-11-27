@@ -934,6 +934,9 @@ input[type="radio"] {
   background: none;
   font-size: 20px;
 }
+.history-entry { margin-bottom: 12px; }
+.history-entry .history-card { margin-bottom: 0; }
+.history-entry > .secondary-button { margin-top: 8px; }
 .history-card {
   width: 100%;
   text-align: left;

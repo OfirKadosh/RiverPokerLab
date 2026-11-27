@@ -97,6 +97,10 @@ function App() {
     const observer=new ResizeObserver(measure);observer.observe(node);measure();return()=>observer.disconnect();
   },[]);
   const { page, navigate } = usePage();
+  const [practiceSavedSpotId, setPracticeSavedSpotId] = useState<string>();
+  useEffect(() => {
+    if (page !== "practice") setPracticeSavedSpotId(undefined);
+  }, [page]);
   const pageInfo = PAGES.find((item) => item.id === page)!;
   const isQuick = page === "quick";
   const workspace = workspaceFor(page);
@@ -1366,7 +1370,7 @@ function App() {
             {page === "flop" && <TurnTreePanel street="flop" icmState={flopIcm} setIcmState={setFlopIcm} api={API} state={flopWorkspace} setState={setFlopWorkspace} controller={flopJob} blocked={riverJob.active||turnJob.active} />}
             {page === "turn" && <TurnTreePanel icmState={turnIcm} setIcmState={setTurnIcm} api={API} state={turnWorkspace} setState={setTurnWorkspace} controller={turnJob} blocked={riverJob.active||flopJob.active} />}
             {page === "river" && <RiverTreePanel icmState={riverIcm} setIcmState={setRiverIcm} blocked={turnJob.active||flopJob.active} jobController={riverJob} api={API} state={riverWorkspace} setState={setRiverWorkspace} source={{ seats, board, pot:actualPot, gameType, gameMode, inHand:handActions!==null }} />}
-            {page === "practice" && <PracticePanel />}
+            {page === "practice" && <PracticePanel key={practiceSavedSpotId ?? "standard"} savedSpotId={practiceSavedSpotId} />}
             {page === "home-cash" && auth.user && <HomeCashPanel ownerId={auth.user.id} preview={auth.preview === true} />}
             {page === "bankroll" && <BankrollPanel preview={auth.preview === true} />}
             {page === "account" && <AccountPanel />}
@@ -1384,7 +1388,8 @@ function App() {
                       void fetchSavedSpots();
                     }}
                   >
-                    {historyLoading ? "Loading…" : "Refresh"}
+                    <p className="field-help">For a practice hand, run the exact closing-call analysis on a heads-up Hold’em river, then save the spot.</p>
+                {historyLoading ? "Loading…" : "Refresh"}
                   </button>
                 </div>
                 {historyLoading ? (
@@ -1404,27 +1409,32 @@ function App() {
                     </p>
                   </div>
                 ) : (
-                  savedSpots.map((spot) => (
-                    <button
-                      className="history-card"
-                      key={spot._id}
-                      onClick={() => loadSpot(spot)}
-                    >
-                      <div>
-                        <strong>
-                          {spot.gameType === "omaha" ? "Omaha" : "Hold’em"}
-                        </strong>
-                        <span>{spot.players.length} players</span>
-                      </div>
-                      <p>
-                        {spot.board.join(" · ") || "Preflop"} <span>→</span>
-                      </p>
-                      <small>
-                        Pot {formatChips(spot.potSize)} ·{" "}
-                        {new Date(spot.createdAt).toLocaleString("en-GB")}
-                      </small>
-                    </button>
-                  ))
+                  savedSpots.map((spot) => {
+                    const { decisionAnalysis, tableState } = spot;
+                    const heroIndex = tableState?.seats.findIndex(seat => seat.id === decisionAnalysis?.heroSeatId) ?? -1;
+                    const hasHeroHand = spot.playerInputs
+                      ? spot.playerInputs[heroIndex]?.type === "hand"
+                      : spot.players[heroIndex]?.length === 2;
+                    const canPractice = spot.gameType === "holdem" && spot.board.length === 5 &&
+                      tableState?.seats.length === 2 && hasHeroHand &&
+                      decisionAnalysis?.available && decisionAnalysis.scope === "closing-all-in-call" &&
+                      decisionAnalysis.method === "exact" &&
+                      (spot.gameMode !== "tournament" || decisionAnalysis.icm?.available);
+                    return <div className="history-entry" key={spot._id}>
+                      <button className="history-card" onClick={() => loadSpot(spot)}>
+                        <div>
+                          <strong>{spot.gameType === "omaha" ? "Omaha" : "Hold’em"}</strong>
+                          <span>{spot.players.length} players</span>
+                        </div>
+                        <p>{spot.board.join(" · ") || "Preflop"} <span>→</span></p>
+                        <small>Pot {formatChips(spot.potSize)} · {new Date(spot.createdAt).toLocaleString("en-GB")}</small>
+                      </button>
+                      {canPractice && <button type="button" className="secondary-button" onClick={() => {
+                        setPracticeSavedSpotId(spot._id);
+                        navigate("practice");
+                      }}>Practice this hand</button>}
+                    </div>;
+                  })
                 )}
               </section>
             )}

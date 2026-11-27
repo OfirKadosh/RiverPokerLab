@@ -101,6 +101,7 @@ export interface IcmDecision {
   assumptions?: string[];
 }
 export interface DecisionAnalysis {
+  scope?: "closing-all-in-call";
   icm?: IcmDecision;
   available: boolean;
   reason?: string;
