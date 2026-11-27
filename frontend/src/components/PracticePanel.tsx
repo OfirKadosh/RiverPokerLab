@@ -18,7 +18,7 @@ type Spot = {
   rangeText?: string;
   rangeAction?: string;
   actionRangeText?: string;
-  source?: "guided" | "guided-followup" | "saved";
+  source?: "guided" | "guided-followup" | "saved" | "saved-variation";
   actions: Action[];
   fieldStacks?: number[];
   payouts?: number[];
@@ -28,8 +28,11 @@ type Result = {
   correct: boolean;
   accepted: Action[];
   tolerance: number;
-  actions: { type: Action; chipEv: number; prizeEv?: number }[];
+  actions: ActionValues[];
+  originalActions?: ActionValues[];
 };
+
+type ActionValues = { type: Action; chipEv: number; prizeEv?: number };
 
 type Progress = {
   answered: number;
@@ -76,11 +79,36 @@ function PracticeExplanation({ spot, result }: { spot: Spot; result: Result }) {
   </div>;
 }
 
+function VariationComparison({ result }: { result: Result }) {
+  if (!result.originalActions) return null;
+  function gap(actions: ActionValues[], key: "chipEv" | "prizeEv") {
+    const call = actions.find(action => action.type === "call")?.[key];
+    const fold = actions.find(action => action.type === "fold")?.[key];
+    return call === undefined || fold === undefined ? undefined : call - fold;
+  }
+  return <div>
+    <h3>Original vs. new range</h3>
+    <p>Positive values favor calling. Negative values favor folding.</p>
+    <div className="river-outcome-wrap"><table className="river-outcome">
+      <thead><tr><th scope="col">Call EV minus Fold EV</th><th scope="col">Original</th><th scope="col">New range</th></tr></thead>
+      <tbody>{(["chipEv", "prizeEv"] as const).map(key => {
+        const before = gap(result.originalActions!, key);
+        const after = gap(result.actions, key);
+        return before === undefined || after === undefined ? null : <tr key={key}>
+          <th scope="row">{key === "chipEv" ? "Chips" : "Prize units"}</th>
+          <td><DecisionValue value={before} /></td><td><DecisionValue value={after} /></td>
+        </tr>;
+      })}</tbody>
+    </table></div>
+  </div>;
+}
+
 export function PracticePanel({ savedSpotId }: { savedSpotId?: string }) {
   const [mode, setMode] = useState<Mode>("cash");
   const [spot, setSpot] = useState<Spot>();
   const [result, setResult] = useState<Result>();
   const [busy, setBusy] = useState(false);
+  const [replacementRange, setReplacementRange] = useState("");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState<Progress>();
   const [unlocked, setUnlocked] = useState<string[]>([]);
@@ -123,6 +151,7 @@ export function PracticePanel({ savedSpotId }: { savedSpotId?: string }) {
   function receiveSpot(data: Record<string, unknown>) {
     setSpot(data.spot as Spot);
     setResult(undefined);
+    setReplacementRange("");
   }
 
   function newSpot(source?: Spot["source"]) {
@@ -173,7 +202,7 @@ export function PracticePanel({ savedSpotId }: { savedSpotId?: string }) {
         {error && <p role="alert" className="validation-note">{error}</p>}
       </section>
       {spot && <section className="sidebar-section">
-        <h2>{spot.source === "saved" ? "Practice a saved hand" : spot.source === "guided" ? "Guided lesson · Pot odds" :
+        <h2>{spot.source === "saved-variation" ? "What if the opponent’s range changes?" : spot.source === "saved" ? "Practice a saved hand" : spot.source === "guided" ? "Guided lesson · Pot odds" :
           spot.source === "guided-followup" ? "Try it again · One change" : "Fold or call?"}</h2>
         {spot.source === "guided" && !result && <p>Tip: Compare your chance of winning against this range with the fraction of the final pot that the call costs.</p>}
         {spot.source === "guided-followup" && <p>The opponent now shoves the weaker pair more often. Would you change your decision?</p>}
@@ -209,9 +238,23 @@ export function PracticePanel({ savedSpotId }: { savedSpotId?: string }) {
             </li>
           ))}</ul>
           <PracticeExplanation spot={spot} result={result} />
+          <VariationComparison result={result} />
           {spot.source === "guided" && <button type="button" className="primary-button" disabled={busy}
             onClick={() => newSpot("guided-followup")}>Try the variation</button>}
         </div>}
+        {result && (spot.source === "saved" || spot.source === "saved-variation") && <form onSubmit={event => {
+          event.preventDefault();
+          if (!replacementRange.trim()) return;
+          void request("/practice/spots", { source: "saved-variation", previousId: spot.id, range: replacementRange }, receiveSpot);
+        }}>
+          <h3>What if the opponent’s range changes?</h3>
+          <p className="field-help">Enter the full replacement shoving range. Board, pot, stacks and payouts carry over from the saved hand.</p>
+          <label className="field-label">New opponent range
+            <textarea required maxLength={2000} rows={2} disabled={busy} value={replacementRange}
+              placeholder="QQ+, AhKh@50%" onChange={event => setReplacementRange(event.target.value)} />
+          </label>
+          <button type="submit" className="secondary-button" disabled={busy || !replacementRange.trim()}>Practice new range</button>
+        </form>}
       </section>}
       <section className="sidebar-section" aria-label="Practice progress">
         <h2>Practice progress</h2>
