@@ -79,6 +79,7 @@ const TurnTreePanel = lazy(()=>import("./components/TurnTreePanel").then(m=>({de
 const RiverTreePanel = lazy(() => import("./components/RiverTreePanel").then(module => ({ default: module.RiverTreePanel })));
 
 const PracticePanel = lazy(() => import("./components/PracticePanel").then(({ PracticePanel }) => ({ default: PracticePanel })));
+const TournamentReview = lazy(() => import("./components/TournamentReview").then(({ TournamentReview }) => ({ default: TournamentReview })));
 const HomeCashPanel = lazy(() => import("./components/HomeCashPanel").then(({ HomeCashPanel }) => ({ default: HomeCashPanel })));
 const BankrollPanel = lazy(() => import("./components/BankrollPanel").then(({ BankrollPanel }) => ({ default: BankrollPanel })));
 
@@ -97,6 +98,7 @@ function App() {
   const pageInfo = PAGES.find((item) => item.id === page)!;
   const isQuick = page === "quick";
   const workspace = workspaceFor(page);
+  const tournamentReviewEnabled = auth.preview === true || auth.tournamentReview === true;
   const tools = PAGES.filter((item) => item.id !== "light" && workspaceFor(item.id) === workspace && workspace !== null);
   const hasTable = ["spot", "hand", "analysis"].includes(page);
   const [riverIcm,setRiverIcm]=useState(createTournamentWorkspace);
@@ -722,8 +724,9 @@ function App() {
         <div className="workspace-switcher" role="group" aria-label="Workspaces">
           <a href="#/light" className={workspace === "light" ? "active" : undefined} aria-current={page === "light" ? "page" : undefined}>Light</a>
           <a href="#/spot" className={workspace === "plus" ? "active" : undefined} aria-current={page === "spot" ? "page" : undefined}>Plus</a>
+          {tournamentReviewEnabled && <a href="#/tournament-review" className={workspace === "ultra" ? "active" : undefined} aria-current={page === "tournament-review" ? "page" : undefined}>Ultra</a>}
         </div>
-        {page !== "light" && tools.length > 0 && (
+        {page !== "light" && workspace !== "ultra" && tools.length > 0 && (
           <div className={`main-navigation workspace-tools ${workspace}-tools`} role="group" aria-label={workspace === "light" ? "Light tools" : "Plus tools"}>
             {tools.map((item) => (
               <a key={item.id} href={`#/${item.id}`} aria-current={page === item.id ? "page" : undefined}>
@@ -1356,6 +1359,9 @@ function App() {
             {page === "turn" && <TurnTreePanel icmState={turnIcm} setIcmState={setTurnIcm} api={API} state={turnWorkspace} setState={setTurnWorkspace} controller={turnJob} blocked={riverJob.active} />}
             {page === "river" && <RiverTreePanel icmState={riverIcm} setIcmState={setRiverIcm} blocked={turnJob.active} jobController={riverJob} api={API} state={riverWorkspace} setState={setRiverWorkspace} source={{ seats, board, pot:actualPot, gameType, gameMode, inHand:handActions!==null }} />}
             {page === "practice" && <PracticePanel />}
+            {page === "tournament-review" && (tournamentReviewEnabled
+              ? <TournamentReview api={API} />
+              : <p className="validation-note">Tournament Review is available in the Ultra testing environment.</p>)}
             {page === "home-cash" && auth.user && <HomeCashPanel ownerId={auth.user.id} preview={auth.preview === true} />}
             {page === "bankroll" && <BankrollPanel preview={auth.preview === true} />}
             {page === "account" && <AccountPanel />}

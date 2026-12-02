@@ -218,6 +218,7 @@ export interface AccountAccess {
 }
 export interface AccountIdentity {
   preview?: boolean;
+  tournamentReview?: boolean;
   accountSwitch?: { mode: "link" | "switch" | "return" };
   user: AccountUser | null;
   access?: AccountAccess;

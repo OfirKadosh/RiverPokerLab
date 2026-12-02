@@ -44,6 +44,7 @@ function authConfig(env = process.env) {
     secure: production,
     timeLimitedAccess: env.AUTH_TIME_LIMITED_ACCESS === "true",
     registrationClosed: env.RPL_STAGING === "true",
+    tournamentReview: env.RPL_STAGING === "true",
     cookieName: production ? "__Host-river_session" : "river_session",
   };
 }
@@ -154,6 +155,7 @@ function createAuth({
     return {
       success: true,
       user: publicUser(user),
+      tournamentReview: config.tournamentReview || undefined,
       access: accessStatus(user, now(), config.timeLimitedAccess),
       accountSwitch: user.restrictedAt ? undefined : linked
         ? { mode: user.role === "admin" ? "return" : "switch" }

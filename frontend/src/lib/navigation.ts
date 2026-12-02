@@ -51,6 +51,7 @@ export const PAGES = [
   { id: "bankroll", label: "Bankroll", description: "Track poker results, deposits and withdrawals." },
   { id: "home-cash", label: "Home Cash Game", description: "Track buy-ins, rebuys, and payouts for your home game." },
   { id: "practice", label: "Practice", description: "Answer river decisions and compare action EV." },
+  { id: "tournament-review", label: "Tournament Review", description: "Import a hand history and replay a tournament hand by hand." },
   { id: "admin", label: "Admin", description: "Review verification requests and manage access." },
   {
     id: "account",
@@ -63,6 +64,7 @@ export const LIGHT_TOOLS = ["quick", "bankroll", "practice", "home-cash"] as con
 const PLUS_TOOLS = ["spot", "hand", "ranges", "analysis", "turn", "river", "tournament", "icm", "history"] as const;
 
 export function workspaceFor(page: Page) {
+  if (page === "tournament-review") return "ultra";
   if (page === "light" || LIGHT_TOOLS.some((tool) => tool === page)) return "light";
   if (PLUS_TOOLS.some((tool) => tool === page)) return "plus";
   return null;

@@ -3,7 +3,7 @@ const { test } = require("node:test");
 const { once } = require("node:events");
 const { createApp } = require("../../server");
 const { createAuth, authConfig } = require("../../auth");
-const { checkPassword } = require("../../auth/security");
+const { checkPassword, hashPassword } = require("../../auth/security");
 const { stagingConfig, stagingGate, seedStagingUsers } = require("../../staging");
 const { MemoryAuthStore } = require("./support/authStore");
 
@@ -72,4 +72,35 @@ test("The staging gate protects web and API access, and registration is closed b
   const ledger = await fetch(base + "/api/bankroll", { headers });
   assert.equal(ledger.status, 401);
   assert.equal(ledger.headers.get("www-authenticate"), null);
+});
+
+
+test("Tournament Review is only advertised to signed-in staging accounts", async (t) => {
+  const store = new MemoryAuthStore();
+  await store.createUser({
+    username: "tester-a", usernameKey: "tester-a", role: "user", accountApprovedAt: new Date(),
+    passwordHash: await hashPassword(passwords[0]),
+  });
+  for (const staging of [false, true]) {
+    const config = authConfig({ RPL_STAGING: String(staging), AUTH_SECRET: "test-only-secret-never-for-production" });
+    const auth = createAuth({ config, store, delivery: { config: { channels: [] } } });
+    const app = createApp({ auth, gate: staging ? stagingGate(gate) : undefined });
+    const server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const base = `http://127.0.0.1:${server.address().port}/api/auth`;
+    const headers = staging ? { Authorization: "Basic " + Buffer.from("staging:" + gate).toString("base64") } : {};
+    const anonymous = await fetch(base + "/me", { headers });
+    assert.equal((await anonymous.json()).tournamentReview, undefined);
+    const login = await fetch(base + "/login", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", "X-Requested-With": "RiverPokerLab" },
+      body: JSON.stringify({ identifier: "tester-a", password: passwords[0] }),
+    });
+    assert.equal(login.status, 200);
+    assert.equal((await login.json()).tournamentReview, staging ? true : undefined);
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const restored = await fetch(base + "/me", { headers: { ...headers, Cookie: cookie } });
+    assert.equal((await restored.json()).tournamentReview, staging ? true : undefined);
+  }
 });
