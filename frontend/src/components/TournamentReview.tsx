@@ -90,6 +90,9 @@ function ReviewHand({ hand, api, unit, setUnit, decision }: {
   const format = (value: number) => formatAmount(value, hand.bigBlind, unit);
   const awards = showResult && street === final ? hand.awards : [];
   const pots = awards.length && hand.players.length - state.folded.size > 1 ? potLayers(state) : [];
+  const heroSeat = hand.hero?.seat ?? hand.players.find(({ name }) => name === "Hero")?.seat;
+  const seatOffset = (seat: number) => (seat - (heroSeat ?? 1) + hand.maxSeats) % hand.maxSeats;
+  const tablePlayers = [...hand.players].sort((a, b) => seatOffset(a.seat) - seatOffset(b.seat));
   const names = new Map(hand.players.map(({ seat, name }) => [seat, name]));
   const board = boardAt(hand, street);
   useEffect(() => {
@@ -119,12 +122,13 @@ function ReviewHand({ hand, api, unit, setUnit, decision }: {
           </div>
           <span className="review-pot"><strong>{format(state.pot)}</strong> · קופה</span>
         </div>
-        {hand.players.map((player) => {
-          const angle = ((player.seat - 1) / hand.maxSeats) * Math.PI * 2;
+        {tablePlayers.map((player) => {
+          const angle = seatOffset(player.seat) * Math.PI * 2 / hand.maxSeats;
+          const orientation = heroSeat === undefined ? 1 : -1;
           const won = awards.filter(({seat}) => seat === player.seat).reduce((sum, award) => sum + award.amount, 0);
           return (
             <div key={player.seat}
-              style={{ "--x": `${50 + 38 * Math.sin(angle)}%`, "--y": `${50 - 35 * Math.cos(angle)}%` } as CSSProperties}
+              style={{ "--x": `${50 + orientation * 38 * Math.sin(angle)}%`, "--y": `${50 - orientation * 35 * Math.cos(angle)}%` } as CSSProperties}
               className={`review-seat ${state.folded.has(player.seat) ? "review-folded" : ""} ${won ? "review-winner" : ""}`}>
               <div className="review-hole">
                 {(showResult ? player.cards : player.seat === hand.hero?.seat ? hand.hero?.cards : undefined)?.map((card) => <Card key={card} value={card} small />) ??
@@ -151,13 +155,19 @@ function ReviewHand({ hand, api, unit, setUnit, decision }: {
 
         {hand.actions[street].length ? (
           <ol className="review-actions">
-            {hand.actions[street].slice(0, decisionIndex === undefined ? undefined : decisionIndex + 1).map((action, i) => (
-              <li key={i} ref={decision?.street === street && decision.actionIndex === i ? highlightedAction : undefined}
-                className={decision?.street === street && decision.actionIndex === i ? "review-highlighted-action" : undefined}>
-                <strong><bdi>{names.get(action.seat)}</bdi></strong>
-                <span>{formatAction(action, hand.bigBlind, unit)}</span>
-              </li>
-            ))}
+            {hand.actions[street].slice(0, decisionIndex === undefined ? undefined : decisionIndex + 1).map((action, i) => {
+              const highlighted = decision?.street === street && decision.actionIndex === i;
+              const className = [
+                action.seat === heroSeat ? "review-hero-action" : "",
+                highlighted ? "review-highlighted-action" : "",
+              ].filter(Boolean).join(" ");
+              return (
+                <li key={i} ref={highlighted ? highlightedAction : undefined} className={className || undefined}>
+                  <strong><bdi>{names.get(action.seat)}</bdi></strong>
+                  <span>{formatAction(action, hand.bigBlind, unit)}</span>
+                </li>
+              );
+            })}
           </ol>
         ) : <p className="review-muted">אין פעולות הימור ברחוב הזה.</p>}
         {showResult && <ShowdownEquity key={street} api={api} hand={hand} street={street} />}
