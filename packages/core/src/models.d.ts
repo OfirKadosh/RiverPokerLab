@@ -219,6 +219,8 @@ export interface AccountAccess {
 export interface AccountIdentity {
   preview?: boolean;
   tournamentReview?: boolean;
+  tournamentCoaching?: boolean;
+  tournamentCoachingAi?: boolean;
   accountSwitch?: { mode: "link" | "switch" | "return" };
   user: AccountUser | null;
   access?: AccountAccess;

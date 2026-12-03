@@ -108,3 +108,11 @@
 }
 .review-job-list p { margin: .15rem 0; overflow-wrap: anywhere; }
 .review-job-controls { display: flex; gap: .35rem; flex-wrap: wrap; }
+
+.review-coaching { margin: 1rem 0; }
+.review-coaching h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
+.review-coaching h3 { margin: 0 0 .3rem; font-size: .95rem; }
+.review-coaching .review-job-controls { align-items: center; }
+.review-coaching ul { display: grid; gap: .45rem; padding: 0; list-style: none; }
+.review-coaching li { padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
+.review-coaching li p { margin: .35rem 0; }

@@ -31,6 +31,7 @@ function createApiClient({baseUrl,fetch:transport=globalThis.fetch,credentials='
     createTournamentReview:(source,init)=>json(reviewPath(),{source},'POST',init),
     listTournamentReviews:(before,init)=>request(reviewPath()+(before?'?before='+encodeURIComponent(before):''),init),
     getTournamentReview:(id,init)=>request(reviewPath(id),init),
+    getTournamentCoaching:(id,level,init)=>json(reviewPath(id)+'/coaching',{level},'POST',init),
     cancelTournamentReview:(id,init)=>json(reviewPath(id)+'/cancel',{},'POST',init),
     deleteTournamentReview:(id,init)=>json(reviewPath(id),{},'DELETE',init),
     capabilities:async init=>{const data=await request('/capabilities',init);if(data.capabilities?.contractVersion!==API_CONTRACT_VERSION)throw new ApiError('This API contract version is not supported by the client.',200,{code:'CONTRACT_VERSION'});return data;},

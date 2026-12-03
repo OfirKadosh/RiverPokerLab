@@ -15,3 +15,13 @@ export interface TournamentReviewJob {
   handCount?: number;
   error?: "invalid_history" | "result_too_large" | "processing_failed";
 }
+
+export type TournamentCoachingLevel = "basic" | "intermediate" | "advanced";
+export interface TournamentCoachingGuidance {
+  source: "report" | "ai";
+  notes: {
+    section: "strength" | "review" | "drill";
+    decisionIndex: number | null;
+    text: string;
+  }[];
+}

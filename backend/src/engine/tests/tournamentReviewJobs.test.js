@@ -118,6 +118,16 @@ test("Durable Ultra jobs are private, deduplicated and safe to recover", {
     assert.equal(detail.result.history.hands[0].id, "TM22");
     assert.equal((await collection.findOne({ _id: job.id })).source, undefined);
     assert.equal((await request("/" + job.id, b)).status, 404);
+    assert.equal(await recoveredStore.getCoaching("foreign-owner", job.id, "basic"), null);
+    const leases = ["lease-1", "lease-2"];
+    const claims = await Promise.all(leases.map((lease) => recoveredStore.claimCoaching(firstId, job.id, "basic", 1, lease)));
+    assert.equal(claims.filter(Boolean).length, 1);
+    const selection = { strength: "strength-null-observed", review: "review-null-observed", drill: "drill-null-observed" };
+    await recoveredStore.saveCoaching(firstId, job.id, "basic", "no-lease", 1, selection);
+    assert.equal((await recoveredStore.getCoaching(firstId, job.id, "basic")).coaching.basic.selection, undefined);
+    await recoveredStore.saveCoaching(firstId, job.id, "basic", leases[claims.indexOf(true)], 1, selection);
+    assert.deepEqual((await recoveredStore.getCoaching(firstId, job.id, "basic")).coaching.basic.selection, selection);
+    assert.equal(await recoveredStore.claimCoaching(firstId, job.id, "basic", 1, "another-lease"), false);
     assert.equal((await request("/" + job.id, a, "DELETE")).status, 200);
   } finally {
     await stop();

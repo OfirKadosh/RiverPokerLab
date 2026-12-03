@@ -45,6 +45,8 @@ function authConfig(env = process.env) {
     timeLimitedAccess: env.AUTH_TIME_LIMITED_ACCESS === "true",
     registrationClosed: env.RPL_STAGING === "true",
     tournamentReview: env.RPL_STAGING === "true",
+    tournamentCoaching: env.RPL_STAGING === "true" && env.RPL_ULTRA_COACHING !== "false",
+    tournamentCoachingAi: env.RPL_ULTRA_AI_ENABLED === "true" && !!env.OPENAI_API_KEY?.trim(),
     cookieName: production ? "__Host-river_session" : "river_session",
   };
 }
@@ -156,6 +158,8 @@ function createAuth({
       success: true,
       user: publicUser(user),
       tournamentReview: config.tournamentReview || undefined,
+      tournamentCoaching: config.tournamentCoaching || undefined,
+      tournamentCoachingAi: (config.tournamentCoaching && config.tournamentCoachingAi) || undefined,
       access: accessStatus(user, now(), config.timeLimitedAccess),
       accountSwitch: user.restrictedAt ? undefined : linked
         ? { mode: user.role === "admin" ? "return" : "switch" }

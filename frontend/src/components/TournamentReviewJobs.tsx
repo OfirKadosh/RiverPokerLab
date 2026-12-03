@@ -19,7 +19,7 @@ const dateFormat = new Intl.DateTimeFormat("he-IL", { dateStyle: "short", timeSt
 
 export function TournamentReviewJobs({ source, setResult }: {
   source: string | null;
-  setResult: (result: TournamentReviewResult | null) => void;
+  setResult: (result: TournamentReviewResult | null, id?: string) => void;
 }) {
   const [page, setPage] = useState<{ jobs: TournamentReviewJob[]; next?: string }>();
   const [cursor, setCursor] = useState<string>();
@@ -71,7 +71,7 @@ export function TournamentReviewJobs({ source, setResult }: {
     const { result } = await apiClient.getTournamentReview(id);
     if (!result) throw Error("Tournament review result missing.");
     setOpened(id);
-    setResult(result);
+    setResult(result, id);
   }
   async function submit() {
     if (source === null) return;

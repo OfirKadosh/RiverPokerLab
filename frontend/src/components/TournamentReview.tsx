@@ -11,6 +11,7 @@ import { Card } from "./Card";
 import { DECIMAL, formatAction, formatAmount, STREET_LABELS, TournamentReport } from "./TournamentReport";
 import type { Unit } from "./TournamentReport";
 import { TournamentReviewJobs } from "./TournamentReviewJobs";
+import { TournamentCoaching } from "./TournamentCoaching";
 import "./TournamentReview.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -192,8 +193,11 @@ function ReviewHand({ hand, api, unit, setUnit, decision }: {
   );
 }
 
-export function TournamentReview({ api, preview = false }: { api: string; preview?: boolean }) {
+export function TournamentReview({ api, preview = false, coaching = false, coachingAi = false }: {
+  api: string; preview?: boolean; coaching?: boolean; coachingAi?: boolean;
+}) {
   const [imported, setImported] = useState<TournamentReviewResult | null>(null);
+  const [reportId, setReportId] = useState<string>();
   const [draft, setDraft] = useState<{ source: string; title: string; hands: number } | null>(null);
   const history = imported?.history;
   const [decision, setDecision] = useState<Decision>();
@@ -224,7 +228,8 @@ export function TournamentReview({ api, preview = false }: { api: string; previe
       setBusy(false);
     }
   }
-  function showReport(result: TournamentReviewResult | null) {
+  function showReport(result: TournamentReviewResult | null, id?: string) {
+    setReportId(id);
     selectHand(0);
     setImported(result);
   }
@@ -261,6 +266,8 @@ export function TournamentReview({ api, preview = false }: { api: string; previe
             <p className="review-muted">טווח הייצוא <bdi>{history.hands[0].timestamp} – {history.hands[history.hands.length - 1].timestamp}</bdi> · רמות <bdi>{history.hands[0].level}–{history.hands[history.hands.length - 1].level}</bdi></p>
             {history.hands[0].level > 1 && <p className="review-muted">היד הראשונה בייצוא היא מרמה {history.hands[0].level}.</p>}
           </div>
+          {coaching && reportId && <TournamentCoaching key={reportId} id={reportId} aiAvailable={coachingAi}
+            decisions={imported.report.decisions} open={openDecision} />}
           <TournamentReport report={imported.report} hands={history.hands} unit={unit} setUnit={setUnit} open={openDecision} />
           <div ref={replay} className="review-replay-anchor" tabIndex={-1} aria-label="מציג הידיים">
             <h2>מציג הידיים</h2>

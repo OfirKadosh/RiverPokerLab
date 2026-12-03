@@ -1,4 +1,4 @@
-import type {TournamentReviewJob,TournamentReviewResult} from "./tournamentReview/jobs";
+import type {TournamentCoachingLevel,TournamentCoachingGuidance,TournamentReviewJob,TournamentReviewResult} from "./tournamentReview/jobs";
 export * from "./tournamentReview/jobs";
 import type {TransportInit,TransportResponse,FetchTransport,HeaderValues} from './transport';
 import type {RiverTree,RiverSolution,SolverDraft,ClientJob,JobRequest,ServerJob,Calculation,DecisionAnalysis} from './models';
@@ -50,6 +50,7 @@ export interface ApiClient {
  createTournamentReview(text:string,init?:TransportInit):Promise<{success:true;job:TournamentReviewJob}>;
  listTournamentReviews(before?:string,init?:TransportInit):Promise<{success:true;jobs:TournamentReviewJob[];next?:string}>;
  getTournamentReview(id:string,init?:TransportInit):Promise<{success:true;job:TournamentReviewJob;result?:TournamentReviewResult}>;
+ getTournamentCoaching(id:string,level:TournamentCoachingLevel,init?:TransportInit):Promise<{success:true;guidance:TournamentCoachingGuidance}>;
  cancelTournamentReview(id:string,init?:TransportInit):Promise<{success:true;job:TournamentReviewJob}>;
  deleteTournamentReview(id:string,init?:TransportInit):Promise<{success:true}>;
  history(init?:TransportInit):Promise<{success:true;spots:import('./models').SavedSpot[]}>;

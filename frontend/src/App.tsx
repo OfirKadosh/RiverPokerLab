@@ -1360,7 +1360,8 @@ function App() {
             {page === "river" && <RiverTreePanel icmState={riverIcm} setIcmState={setRiverIcm} blocked={turnJob.active} jobController={riverJob} api={API} state={riverWorkspace} setState={setRiverWorkspace} source={{ seats, board, pot:actualPot, gameType, gameMode, inHand:handActions!==null }} />}
             {page === "practice" && <PracticePanel />}
             {page === "tournament-review" && (tournamentReviewEnabled
-              ? <TournamentReview key={auth.user?.id} api={API} preview={auth.preview === true} />
+              ? <TournamentReview key={auth.user?.id} api={API} preview={auth.preview === true}
+                coaching={auth.tournamentCoaching === true} coachingAi={auth.tournamentCoachingAi === true} />
               : <p className="validation-note">Tournament Review is available in the Ultra testing environment.</p>)}
             {page === "home-cash" && auth.user && <HomeCashPanel ownerId={auth.user.id} preview={auth.preview === true} />}
             {page === "bankroll" && <BankrollPanel preview={auth.preview === true} />}

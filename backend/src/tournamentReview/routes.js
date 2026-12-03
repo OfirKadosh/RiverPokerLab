@@ -1,4 +1,5 @@
 const express = require("express");
+const { LEVELS } = require("./coaching");
 
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const upload = express.json({ limit: "8mb", inflate: false });
@@ -8,7 +9,7 @@ function publicJob(record) {
   return { id, status, title, handCount, createdAt, updatedAt, error };
 }
 
-function tournamentReviewRoutes(store, enabled) {
+function tournamentReviewRoutes(store, enabled, coaching) {
   const router = express.Router();
   router.use((req, res, next) => {
     if (!store || !enabled) return res.status(403).json({ success: false, error: "Ultra is unavailable for this account." });
@@ -43,6 +44,14 @@ function tournamentReviewRoutes(store, enabled) {
     const job = await store.get(req.user.id, req.params.id);
     if (!job) return missing(res);
     res.json({ success: true, job: publicJob(job), result: job.result });
+  });
+  router.post("/:id/coaching", express.json({ limit: "1kb", inflate: false }), async (req, res) => {
+    if (!coaching) return res.status(403).json({ success: false, error: "Tournament coaching is unavailable." });
+    const level = req.body?.level;
+    if (!LEVELS.includes(level)) return res.status(400).json({ success: false, error: "Choose a coaching level." });
+    const guidance = await coaching(store, req.user.id, req.params.id, level);
+    if (!guidance) return missing(res);
+    res.json({ success: true, guidance });
   });
   router.post("/:id/cancel", async (req, res) => {
     const job = await store.cancel(req.user.id, req.params.id);

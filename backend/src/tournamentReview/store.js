@@ -64,6 +64,31 @@ function reviewStore(collection) {
     get(owner, id) {
       return collection.findOne({ owner, _id: id }, { projection: { ...fields, result: 1 } });
     },
+    getCoaching(owner, id, level) {
+      return collection.findOne({ owner, _id: id, status: "completed" }, {
+        projection: { result: 1, [`coaching.${level}`]: 1 },
+      });
+    },
+    async claimCoaching(owner, id, level, version, lease) {
+      const field = `coaching.${level}`;
+      const now = new Date();
+      return (await collection.updateOne({
+        owner, _id: id, status: "completed",
+        $or: [
+          { [`${field}.version`]: { $ne: version } },
+          { [`${field}.selection`]: { $exists: false }, [`${field}.nextAttempt`]: { $lte: now } },
+        ],
+      }, {
+        $set: { [field]: { version, lease, nextAttempt: new Date(+now + 60_000) } },
+      })).modifiedCount === 1;
+    },
+    async saveCoaching(owner, id, level, lease, version, selection) {
+      const field = `coaching.${level}`;
+      await collection.updateOne(
+        { owner, _id: id, status: "completed", [`${field}.lease`]: lease },
+        { $set: { [field]: { version, selection } } },
+      );
+    },
     async cancel(owner, id) {
       const filter = { owner, _id: id };
       const job = await collection.findOneAndUpdate(

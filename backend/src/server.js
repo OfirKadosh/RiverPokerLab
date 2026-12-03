@@ -8,6 +8,7 @@ const {capabilities}=require("./capabilities");
 const Spot = require("./models/Spot");
 const { homeCashRoutes } = require("./homeCash/routes");
 const { bankrollRoutes } = require("./bankroll/routes");
+const { createCoaching, openAiCoaching } = require("./tournamentReview/coaching");
 const { reviewStore } = require("./tournamentReview/store");
 const { tournamentReviewRoutes } = require("./tournamentReview/routes");
 const { startTournamentReviewQueue } = require("./tournamentReview/queue");
@@ -30,7 +31,7 @@ const { frontendDirectory, serveFrontend } = require("./hosting");
 const { stagingConfig, stagingGate, seedStagingUsers } = require("./staging");
 const { computeForRequest, ComputeError, pool } = require("./compute/pool");
 const { SolverJobs, JobError } = require("./compute/solverJobs");
-function createApp({ tournamentReviews, bankrollStore, practiceProgress, homeCashStore, gate, auth = createAuth(), frontendDir = null, databaseReady = () => mongoose.connection.readyState === 1, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
+function createApp({ tournamentReviews, tournamentCoaching, bankrollStore, practiceProgress, homeCashStore, gate, auth = createAuth(), frontendDir = null, databaseReady = () => mongoose.connection.readyState === 1, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
@@ -55,7 +56,8 @@ function createApp({ tournamentReviews, bankrollStore, practiceProgress, homeCas
     }),
   );
   app.use("/api/tournament-reviews", auth.middleware,
-    tournamentReviewRoutes(tournamentReviews, auth.config?.tournamentReview === true));
+    tournamentReviewRoutes(tournamentReviews, auth.config?.tournamentReview === true,
+      auth.config?.tournamentCoaching ? tournamentCoaching : undefined));
   app.use(express.json({ limit: "2mb" }));
   app.use("/api/auth", auth.router);
   app.use("/api", auth.middleware);
@@ -374,6 +376,7 @@ const staging = require.main === module ? stagingConfig() : null;
 const tournamentReviews = staging ? reviewStore(mongoose.connection.collection("tournament_reviews")) : undefined;
 const app = createApp({
   tournamentReviews,
+  tournamentCoaching: staging ? createCoaching({ provider: openAiCoaching() }) : undefined,
   frontendDir: require.main === module ? frontendDirectory() : null,
   gate: staging ? stagingGate(staging.gate) : undefined,
 });
