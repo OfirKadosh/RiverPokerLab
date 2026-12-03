@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, CSSProperties } from "react";
+import type { TournamentReviewResult } from "@river-poker-lab/core";
 import { apiFetch } from "../lib/api";
 import { readHistoryFile } from "../lib/tournamentReview/file";
-import { boardAt, handState, lastStreet, parseTournamentHistory, potLayers, STREETS } from "../lib/tournamentReview/history";
-import type { Hand, Street, TournamentHistory } from "../lib/tournamentReview/history";
-import { buildTournamentReport } from "../lib/tournamentReview/report";
-import type { Decision } from "../lib/tournamentReview/report";
+import { boardAt, handState, lastStreet, parseTournamentHistory, potLayers, STREETS } from "@river-poker-lab/core/tournament-review/history";
+import type { Hand, Street } from "@river-poker-lab/core/tournament-review/history";
+import { buildTournamentReport } from "@river-poker-lab/core/tournament-review/report";
+import type { Decision } from "@river-poker-lab/core/tournament-review/report";
 import { Card } from "./Card";
 import { DECIMAL, formatAction, formatAmount, STREET_LABELS, TournamentReport } from "./TournamentReport";
 import type { Unit } from "./TournamentReport";
+import { TournamentReviewJobs } from "./TournamentReviewJobs";
 import "./TournamentReview.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -190,30 +192,41 @@ function ReviewHand({ hand, api, unit, setUnit, decision }: {
   );
 }
 
-export function TournamentReview({ api }: { api: string }) {
-  const [imported, setImported] = useState<{ history: TournamentHistory; report: ReturnType<typeof buildTournamentReport> } | null>(null);
+export function TournamentReview({ api, preview = false }: { api: string; preview?: boolean }) {
+  const [imported, setImported] = useState<TournamentReviewResult | null>(null);
+  const [draft, setDraft] = useState<{ source: string; title: string; hands: number } | null>(null);
   const history = imported?.history;
   const [decision, setDecision] = useState<Decision>();
   const replay = useRef<HTMLDivElement>(null);
+  const reportTop = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [unit, setUnit] = useState<Unit>("chips");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (imported && !preview) reportTop.current?.scrollIntoView({ block: "start" });
+  }, [imported, preview]);
   async function importHistory(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
     setBusy(true);
     setError("");
+    setDraft(null);
     try {
-      const history = parseTournamentHistory(await readHistoryFile(file));
-      setImported({ history, report: buildTournamentReport(history) });
-      selectHand(0);
+      const source = await readHistoryFile(file);
+      const history = parseTournamentHistory(source);
+      if (preview) showReport({ history, report: buildTournamentReport(history) });
+      else setDraft({ source, title: history.hands[0].title, hands: history.hands.length });
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not import this file.");
     } finally {
       setBusy(false);
     }
+  }
+  function showReport(result: TournamentReviewResult | null) {
+    selectHand(0);
+    setImported(result);
   }
   function selectHand(next: number) {
     setIndex(next);
@@ -231,13 +244,15 @@ export function TournamentReview({ api }: { api: string }) {
         <label htmlFor="tournament-file">היסטוריית טורניר מ־GGPoker</label>
         <input id="tournament-file" type="file" accept=".txt,.zip" disabled={busy}
           onChange={(event) => void importHistory(event)} />
-        <p className="review-muted">טורניר No-Limit Hold’em · קובץ TXT או ZIP עם קובץ TXT אחד · הייבוא מתבצע בדפדפן.</p>
+        <p className="review-muted">טורניר No-Limit Hold’em · קובץ TXT או ZIP עם קובץ TXT אחד.</p>
+        {draft && <p role="status"><bdi>{draft.title}</bdi> · {NUMBER.format(draft.hands)} ידיים מוכנות לניתוח</p>}
         {busy && <p role="status">קורא את קובץ הטורניר…</p>}
         {error && <p role="alert">{error}</p>}
       </div>
+      {!preview && <TournamentReviewJobs source={draft?.source ?? null} setResult={showReport} />}
       {history && (
         <>
-          <div className="review-import-result" role="status">
+          <div ref={reportTop} className="review-import-result" role="status">
             <strong><bdi>{history.hands[0].title}</bdi></strong>
             <p>{NUMBER.format(history.hands.length)} ידיים נקלטו
               {history.duplicates > 0 && ` · ${history.duplicates} כפילויות הוסרו`}

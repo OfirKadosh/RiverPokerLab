@@ -1,5 +1,5 @@
-import { boardAt, handState, lastStreet, potLayers } from "./history";
-import type { Action, Hand, ReplayState, Street, TournamentHistory } from "./history";
+import { boardAt, handState, lastStreet, potLayers } from "./history.mts";
+import type { Action, Hand, ReplayState, Street, TournamentHistory } from "./history.mts";
 
 const POSITIONS = [
   [], [], ["BTN/SB", "BB"], ["BTN", "SB", "BB"],

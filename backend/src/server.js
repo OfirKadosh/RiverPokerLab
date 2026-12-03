@@ -8,6 +8,9 @@ const {capabilities}=require("./capabilities");
 const Spot = require("./models/Spot");
 const { homeCashRoutes } = require("./homeCash/routes");
 const { bankrollRoutes } = require("./bankroll/routes");
+const { reviewStore } = require("./tournamentReview/store");
+const { tournamentReviewRoutes } = require("./tournamentReview/routes");
+const { startTournamentReviewQueue } = require("./tournamentReview/queue");
 const { practiceRoutes } = require("./practice/routes");
 const {
   ValidationError,
@@ -27,7 +30,7 @@ const { frontendDirectory, serveFrontend } = require("./hosting");
 const { stagingConfig, stagingGate, seedStagingUsers } = require("./staging");
 const { computeForRequest, ComputeError, pool } = require("./compute/pool");
 const { SolverJobs, JobError } = require("./compute/solverJobs");
-function createApp({ bankrollStore, practiceProgress, homeCashStore, gate, auth = createAuth(), frontendDir = null, databaseReady = () => mongoose.connection.readyState === 1, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
+function createApp({ tournamentReviews, bankrollStore, practiceProgress, homeCashStore, gate, auth = createAuth(), frontendDir = null, databaseReady = () => mongoose.connection.readyState === 1, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
@@ -51,6 +54,8 @@ function createApp({ bankrollStore, practiceProgress, homeCashStore, gate, auth 
       allowedHeaders: ["Content-Type", "X-Requested-With", "X-River-Account"],
     }),
   );
+  app.use("/api/tournament-reviews", auth.middleware,
+    tournamentReviewRoutes(tournamentReviews, auth.config?.tournamentReview === true));
   app.use(express.json({ limit: "2mb" }));
   app.use("/api/auth", auth.router);
   app.use("/api", auth.middleware);
@@ -366,7 +371,9 @@ function createApp({ bankrollStore, practiceProgress, homeCashStore, gate, auth 
   return app;
 }
 const staging = require.main === module ? stagingConfig() : null;
+const tournamentReviews = staging ? reviewStore(mongoose.connection.collection("tournament_reviews")) : undefined;
 const app = createApp({
+  tournamentReviews,
   frontendDir: require.main === module ? frontendDirectory() : null,
   gate: staging ? stagingGate(staging.gate) : undefined,
 });
@@ -398,17 +405,22 @@ if (require.main === module) {
         require("./models/AuthSession").init(),
         require("./models/AuthRateLimit").init(),
       ]);
-      if (staging) await seedStagingUsers(staging.passwords);
+      if (staging) {
+        await tournamentReviews.init();
+        await seedStagingUsers(staging.passwords);
+      }
+      const stopReviews = tournamentReviews && startTournamentReviewQueue(tournamentReviews);
       const PORT = process.env.PORT || 5000;
       const server = app.listen(PORT, "0.0.0.0", () => console.log(`Server running on port ${PORT}`));
       let stopping = false;
       const stop = () => {
         if (stopping) return;
         stopping = true;
-        const deadline = setTimeout(() => process.exit(1), 10000);
+        const reviewShutdown = stopReviews?.();
+        const deadline = setTimeout(() => process.exit(1), stopReviews ? 18000 : 10000);
         deadline.unref();
         server.close(async () => {
-          await pool.close();
+          await Promise.all([pool.close(), reviewShutdown]);
           await mongoose.disconnect();
           clearTimeout(deadline);
         });

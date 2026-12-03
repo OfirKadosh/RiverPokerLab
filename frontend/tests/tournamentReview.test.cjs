@@ -11,14 +11,13 @@ function load(name) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   });
   const exported = {};
-  const requireModule = (module) => module === "./history" ? load("history.ts") : require(module);
-  new Function("exports", "require", outputText)(exported, requireModule);
+  new Function("exports", "require", outputText)(exported, require);
   return exported;
 }
 
-const { boardAt, handState, parseTournamentHistory, potLayers } = load("history.ts");
+const { boardAt, handState, parseTournamentHistory, potLayers } = require("@river-poker-lab/core/tournament-review/history");
 const { readHistoryFile } = load("file.ts");
-const { buildTournamentReport } = load("report.ts");
+const { buildTournamentReport } = require("@river-poker-lab/core/tournament-review/report");
 
 const showdown = [
   "Poker Hand #TM2: Tournament #456, Sample $1 Hold'em No Limit - Level2(50/100(10)) - 2026/11/01 10:00:15",

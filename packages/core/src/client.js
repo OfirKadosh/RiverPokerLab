@@ -21,7 +21,18 @@ function createApiClient({baseUrl,fetch:transport=globalThis.fetch,credentials='
   }
   const json=(relative,body,method='POST',init={})=>{const headers=copyHeaders(init.headers);headers.set('Content-Type','application/json');return request(relative,{...init,method,headers,body:JSON.stringify(body)});};
   const idPath=id=>{if(typeof id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(id))throw new ContractError('Invalid calculation ID.','id');return '/river-jobs/'+id;};
+  const reviewPath=id=>{
+    const base='/tournament-reviews';
+    if(id===undefined)return base;
+    if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw new ContractError('Invalid tournament review ID.','id');
+    return base+'/'+id;
+  };
   return {raw,request,
+    createTournamentReview:(source,init)=>json(reviewPath(),{source},'POST',init),
+    listTournamentReviews:(before,init)=>request(reviewPath()+(before?'?before='+encodeURIComponent(before):''),init),
+    getTournamentReview:(id,init)=>request(reviewPath(id),init),
+    cancelTournamentReview:(id,init)=>json(reviewPath(id)+'/cancel',{},'POST',init),
+    deleteTournamentReview:(id,init)=>json(reviewPath(id),{},'DELETE',init),
     capabilities:async init=>{const data=await request('/capabilities',init);if(data.capabilities?.contractVersion!==API_CONTRACT_VERSION)throw new ApiError('This API contract version is not supported by the client.',200,{code:'CONTRACT_VERSION'});return data;},
     compareTournamentTree:(input,init)=>json('/tournament-tree',input,'POST',init),
     calculate:(input,init)=>json('/calculate',input,'POST',init),analyzeDecision:(input,init)=>json('/analyze-decision',input,'POST',init),calculateIcm:(input,init)=>json('/icm',input,'POST',init),

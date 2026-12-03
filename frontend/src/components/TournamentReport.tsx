@@ -1,5 +1,5 @@
-import type { Hand, Street } from "../lib/tournamentReview/history";
-import type { buildTournamentReport, Decision } from "../lib/tournamentReview/report";
+import type { Hand, Street } from "@river-poker-lab/core/tournament-review/history";
+import type { buildTournamentReport, Decision } from "@river-poker-lab/core/tournament-review/report";
 import { Card } from "./Card";
 
 const INTEGER = new Intl.NumberFormat("en-US");

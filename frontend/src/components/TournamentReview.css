@@ -82,7 +82,7 @@
 .review-decision-cards { margin-bottom: .6rem; flex-wrap: wrap; }
 .review-decision-cards > div { direction: ltr; }
 .review-opponent { display: inline-block; margin-inline-start: .3rem; padding: .12rem .35rem; background: #192923; border-radius: 4px; }
-.review-replay-anchor { scroll-margin-top: calc(var(--navigation-height, 60px) + 12px); }
+.review-replay-anchor, .review-import-result { scroll-margin-top: calc(var(--navigation-height, 60px) + 12px); }
 .review-replay-anchor h2 { margin-bottom: .45rem; }
 .review-section button[aria-pressed="true"] { background: var(--accent); color: #101918; font-weight: 700; }
 .review-actions .review-highlighted-action { outline: 1px solid var(--accent); outline-offset: -1px; background: #1d3f32; padding-inline: .35rem; }
@@ -98,3 +98,13 @@
 }
 .review-replay-decision { grid-template-rows: auto auto auto auto minmax(0, 1fr); }
 .review-reveal { justify-self: center; margin-block: .1rem .25rem; }
+
+.review-job-panel { margin: 1rem 0; }
+.review-job-panel h2 { font-size: 1.1rem; margin: .75rem 0 .55rem; }
+.review-job-list { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: .4rem; }
+.review-job-list li {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: .35rem .75rem; padding: .5rem .65rem; border: 1px solid var(--border); border-radius: 8px;
+}
+.review-job-list p { margin: .15rem 0; overflow-wrap: anywhere; }
+.review-job-controls { display: flex; gap: .35rem; flex-wrap: wrap; }

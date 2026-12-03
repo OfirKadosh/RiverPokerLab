@@ -5,7 +5,7 @@
   "description": "Portable poker contracts, request builders, API transport and job lifecycle for web and native clients",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
-  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" } },
+  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" }, "./tournament-review/history": "./src/tournamentReview/history.mts", "./tournament-review/report": "./src/tournamentReview/report.mts" },
   "files": ["src", "README.md"],
   "scripts": { "test": "node --test tests/*.test.cjs" },
   "license": "ISC"
