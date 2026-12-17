@@ -1,0 +1,24 @@
+const { createPreviewShell } = require('@river-poker-lab/platform');
+const { createApp } = require('../server');
+const { memoryPracticeProgress } = require('../practice/progress');
+
+// Real calculations with an ephemeral identity; saving and account actions are blocked.
+function createPreviewApp(env = process.env) {
+  return createPreviewShell({
+    env,
+    permit(req) {
+      const localJob = req.path === '/api/river-jobs' && ['POST','GET'].includes(req.method) || /^\/api\/river-jobs\/[a-zA-Z0-9-]+$/.test(req.path) && ['GET','DELETE'].includes(req.method);
+      const practice = req.method === 'POST' && /^\/api\/practice\/spots(?:\/[0-9a-f-]{36}\/answer)?$/.test(req.path);
+      const permitted = localJob || practice || req.method === 'GET' && ['/api/auth/me','/api/auth/config','/api/capabilities','/api/spots','/api/practice/progress'].includes(req.path) ||
+        req.method === 'POST' && ['/api/calculate','/api/icm','/api/analyze-decision','/api/ranges/preview','/api/river-tree','/api/river-solve','/api/tournament-tree'].includes(req.path);
+      return permitted && !(req.path === '/api/calculate' && req.body?.saveSpot !== undefined && req.body.saveSpot !== false);
+    },
+    build: (auth) => {
+      const router = require('express').Router();
+      router.get('/api/spots', (req, res) => res.json({ success: true, spots: [], preview: true }));
+      router.use(createApp({ practiceProgress: memoryPracticeProgress(), auth }));
+      return router;
+    },
+  });
+}
+module.exports = { createPreviewApp };
