@@ -29,7 +29,7 @@ import "./App.css";
 
 import { useRiverJob } from "./hooks/useRiverJob";
 import { RiverJobStatus } from "./components/RiverJobStatus";
-import { createRiverWorkspace, createTurnWorkspace } from "./lib/riverTree";
+import { createFlopWorkspace, createRiverWorkspace, createTurnWorkspace } from "./lib/riverTree";
 import { NAV_PAGES, PAGES, usePage } from "./lib/navigation";
 import {
   createIcmWorkspace,
@@ -45,6 +45,10 @@ const RangesWorkspace = lazy(() =>
     default: module.RangesWorkspace,
   })),
 );
+const MultiwayPanel = lazy(() => import("./components/MultiwayPanel").then(({ MultiwayPanel }) => ({ default: MultiwayPanel })));
+const PreflopChartsPanel = lazy(() => import("./components/PreflopChartsPanel").then(({ PreflopChartsPanel }) => ({ default: PreflopChartsPanel })));
+const HeadsUpNashPanel = lazy(() => import("./components/HeadsUpNashPanel").then(({ HeadsUpNashPanel }) => ({ default: HeadsUpNashPanel })));
+const PushFoldPanel = lazy(() => import("./components/PushFoldPanel").then(({ PushFoldPanel }) => ({ default: PushFoldPanel })));
 const IcmPanel = lazy(() =>
   import("./components/IcmPanel").then((module) => ({
     default: module.IcmPanel,
@@ -88,15 +92,22 @@ function App() {
     const observer=new ResizeObserver(measure);observer.observe(node);measure();return()=>observer.disconnect();
   },[]);
   const { page, navigate } = usePage();
+  const [practiceSavedSpotId, setPracticeSavedSpotId] = useState<string>();
+  useEffect(() => {
+    if (page !== "practice") setPracticeSavedSpotId(undefined);
+  }, [page]);
   const pageInfo = PAGES.find((item) => item.id === page)!;
   const isQuick = page === "quick";
   const hasTable = ["spot", "hand", "analysis"].includes(page);
   const [riverIcm,setRiverIcm]=useState(createTournamentWorkspace);
+  const [flopIcm,setFlopIcm]=useState(createTournamentWorkspace);
   const [turnIcm,setTurnIcm]=useState(createTournamentWorkspace);
   const [riverWorkspace, setRiverWorkspace] = useState(createRiverWorkspace);
   const riverJob = useRiverJob(API, riverWorkspace, setRiverWorkspace);
   const [turnWorkspace,setTurnWorkspace]=useState(createTurnWorkspace);
   const turnJob=useRiverJob(API,turnWorkspace,setTurnWorkspace);
+  const [flopWorkspace,setFlopWorkspace]=useState(createFlopWorkspace);
+  const flopJob=useRiverJob(API,flopWorkspace,setFlopWorkspace);
   const [icmWorkspace, setIcmWorkspace] = useState(createIcmWorkspace);
   const [tournamentDraft, setTournamentDraft] = useState(createTournamentDraft);
   const [rangeDrafts, setRangeDrafts] = useState<Record<number, RangeDraft>>(
@@ -720,6 +731,7 @@ function App() {
         </div>
       </nav>
       {riverJob.job && page !== "river" && <RiverJobStatus controller={riverJob} onOpen={()=>navigate("river")} />}
+      {flopJob.job && page !== "flop" && <RiverJobStatus kind="flop" controller={flopJob} onOpen={()=>navigate("flop")} />}
       {turnJob.job && page !== "turn" && <RiverJobStatus kind="turn" controller={turnJob} onOpen={()=>navigate("turn")} />}
       <QuickEquity active={isQuick} api={API} onOpenAdvanced={openQuickHand} />
       {!isQuick && <main
@@ -1317,6 +1329,10 @@ function App() {
                 )}
               />
             )}
+            {page === "multiway" && <MultiwayPanel />}
+            {page === "preflop-charts" && <PreflopChartsPanel />}
+            {page === "nash" && <HeadsUpNashPanel />}
+            {page === "push-fold" && <PushFoldPanel />}
             {page === "icm" && (
               <IcmPanel
                 api={API}
@@ -1325,9 +1341,10 @@ function App() {
                 setState={setIcmWorkspace}
               />
             )}
-            {page === "turn" && <TurnTreePanel icmState={turnIcm} setIcmState={setTurnIcm} api={API} state={turnWorkspace} setState={setTurnWorkspace} controller={turnJob} blocked={riverJob.active} />}
-            {page === "river" && <RiverTreePanel icmState={riverIcm} setIcmState={setRiverIcm} blocked={turnJob.active} jobController={riverJob} api={API} state={riverWorkspace} setState={setRiverWorkspace} source={{ seats, board, pot:actualPot, gameType, gameMode, inHand:handActions!==null }} />}
-            {page === "practice" && <PracticePanel />}
+            {page === "flop" && <TurnTreePanel street="flop" icmState={flopIcm} setIcmState={setFlopIcm} api={API} state={flopWorkspace} setState={setFlopWorkspace} controller={flopJob} blocked={riverJob.active||turnJob.active} />}
+            {page === "turn" && <TurnTreePanel icmState={turnIcm} setIcmState={setTurnIcm} api={API} state={turnWorkspace} setState={setTurnWorkspace} controller={turnJob} blocked={riverJob.active||flopJob.active} />}
+            {page === "river" && <RiverTreePanel icmState={riverIcm} setIcmState={setRiverIcm} blocked={turnJob.active||flopJob.active} jobController={riverJob} api={API} state={riverWorkspace} setState={setRiverWorkspace} source={{ seats, board, pot:actualPot, gameType, gameMode, inHand:handActions!==null }} />}
+            {page === "practice" && <PracticePanel key={practiceSavedSpotId ?? "standard"} savedSpotId={practiceSavedSpotId} />}
             {page === "account" && <AccountPanel />}
             {page === "admin" && (auth.user?.role === "admin"
               ? <AdminPanel />
@@ -1343,7 +1360,8 @@ function App() {
                       void fetchSavedSpots();
                     }}
                   >
-                    {historyLoading ? "Loading…" : "Refresh"}
+                    <p className="field-help">For a practice hand, run the exact closing-call analysis on a heads-up Hold’em river, then save the spot.</p>
+                {historyLoading ? "Loading…" : "Refresh"}
                   </button>
                 </div>
                 {historyLoading ? (
@@ -1363,27 +1381,32 @@ function App() {
                     </p>
                   </div>
                 ) : (
-                  savedSpots.map((spot) => (
-                    <button
-                      className="history-card"
-                      key={spot._id}
-                      onClick={() => loadSpot(spot)}
-                    >
-                      <div>
-                        <strong>
-                          {spot.gameType === "omaha" ? "Omaha" : "Hold’em"}
-                        </strong>
-                        <span>{spot.players.length} players</span>
-                      </div>
-                      <p>
-                        {spot.board.join(" · ") || "Preflop"} <span>→</span>
-                      </p>
-                      <small>
-                        Pot {formatChips(spot.potSize)} ·{" "}
-                        {new Date(spot.createdAt).toLocaleString("en-GB")}
-                      </small>
-                    </button>
-                  ))
+                  savedSpots.map((spot) => {
+                    const { decisionAnalysis, tableState } = spot;
+                    const heroIndex = tableState?.seats.findIndex(seat => seat.id === decisionAnalysis?.heroSeatId) ?? -1;
+                    const hasHeroHand = spot.playerInputs
+                      ? spot.playerInputs[heroIndex]?.type === "hand"
+                      : spot.players[heroIndex]?.length === 2;
+                    const canPractice = spot.gameType === "holdem" && spot.board.length === 5 &&
+                      tableState?.seats.length === 2 && hasHeroHand &&
+                      decisionAnalysis?.available && decisionAnalysis.scope === "closing-all-in-call" &&
+                      decisionAnalysis.method === "exact" &&
+                      (spot.gameMode !== "tournament" || decisionAnalysis.icm?.available);
+                    return <div className="history-entry" key={spot._id}>
+                      <button className="history-card" onClick={() => loadSpot(spot)}>
+                        <div>
+                          <strong>{spot.gameType === "omaha" ? "Omaha" : "Hold’em"}</strong>
+                          <span>{spot.players.length} players</span>
+                        </div>
+                        <p>{spot.board.join(" · ") || "Preflop"} <span>→</span></p>
+                        <small>Pot {formatChips(spot.potSize)} · {new Date(spot.createdAt).toLocaleString("en-GB")}</small>
+                      </button>
+                      {canPractice && <button type="button" className="secondary-button" onClick={() => {
+                        setPracticeSavedSpotId(spot._id);
+                        navigate("practice");
+                      }}>Practice this hand</button>}
+                    </div>;
+                  })
                 )}
               </section>
             )}

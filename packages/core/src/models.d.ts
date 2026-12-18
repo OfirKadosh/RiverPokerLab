@@ -101,6 +101,7 @@ export interface IcmDecision {
   assumptions?: string[];
 }
 export interface DecisionAnalysis {
+  scope?: "closing-all-in-call";
   icm?: IcmDecision;
   available: boolean;
   reason?: string;
@@ -165,7 +166,7 @@ export interface SavedSpot {
 }
 
 export interface SolverPlayerDraft { name: string; stack: string; mode: 'hand'|'range'; cards: (string|null)[]; rangeDraft: RangeDraft }
-export interface SolverDraft { players: SolverPlayerDraft[]; board: (string|null)[]; pot: string; chipUnit: string; minBet: string; bets: string; raises: string; maxRaises: string; includeAllIn: boolean; riverBets?:string }
+export interface SolverDraft { players: SolverPlayerDraft[]; board: (string|null)[]; pot: string; chipUnit: string; minBet: string; bets: string; raises: string; maxRaises: string; includeAllIn: boolean; turnBets?:string; riverBets?:string }
 
 export interface RiverAction { type: 'check'|'bet'|'raise'|'call'|'fold'; player: number; label: string; to?: number; nodeId: number }
 export interface RiverNode { id:number; parentId:number|null; incoming:string|null; kind:'decision'|'terminal'; actor:number|null; pot:number; contributions:number[]; remaining:number[]; actions:RiverAction[]; toCall?:number; effectiveCap?:number; minRaiseTo?:number|null; omitted?:string[]; outcome?:{reason:'fold'|'showdown';winner:number|null;contestPot:number;refunds:number[];expectedAwards:number[];endingStacks:number[];netFromRiver:number[];interpretation:string} }
@@ -174,10 +175,10 @@ export interface RiverPerformance {kernel:string;timingsMs:{setup:number;iterati
 export interface RiverTree { solverLimits?:SolverLimits; rootId:number; input:{board:string[];potSize:number;chipUnit:number;players:{name:string;position:string;stack:number}[]}; chance:{jointDeals:number;totalMass:number;winProbability:number[];tieProbability:number;availableCombos:number[]}; nodes:RiverNode[]; summary:{nodes:number;decisions:number;terminals:number;effectiveStack:number}; notes:string[] }
 export interface SolverCombo { cards:string[]; priorProbability:number; reachProbability:number; conditionalProbability:number|null; valueKind:string; frequencies:number[]; actionEv:(number|null)[] }
 export interface SolverNode { nodeId:number; actor:number; reachProbability:number; frequencies:(number|null)[]; actionEv:(number|null)[]; combos:SolverCombo[] }
-export interface TurnPublicNode {id:number;parentId:number|null;incoming:string|null;kind:"decision"|"chance"|"terminal";actor:number|null;street:string;board:string[];pot:number;remaining:number[];contributions:number[];toCall?:number;actions:{type:string;label:string;nodeId:number;card?:string}[];outcome?:{reason:string}}
+export interface TurnPublicNode {id:number;parentId:number|null;incoming:string|null;kind:"decision"|"chance"|"terminal";actor:number|null;street:string;dealStreet?:'turn'|'river';board:string[];pot:number;remaining:number[];contributions:number[];toCall?:number;actions:{type:string;label:string;nodeId:number;card?:string}[];outcome?:{reason:string}}
 export interface TurnPublicTree {input:{players:{name:string}[];board:string[];potSize:number};nodes:TurnPublicNode[];privateDeals:number;scenarios:number;nodeDealVisits:number;limits:{work:number;maxIterations:number;privateDeals:number}}
-export interface TurnPublicValue {nodeId:number;reachProbability:number;net:number[]|null;riverProbabilities?:{card:string;probability:number|null}[]}
-export interface RiverSolution { contractVersion?:1;valuation?:ChipValuation; turnTree?:TurnPublicTree; performance?:RiverPerformance; iterationsCompleted:number; stopReason:string; targetReached:boolean; runtimeMs:number; jointDeals:number; informationSets:number; notes:string[]; metrics:{expectedNet:number[];bestResponseNet:number[];deviationGains:number[];nashConv:number;exploitability:number;exploitabilityPotPct:number;nodePolicies:SolverNode[];publicValues?:TurnPublicValue[]}; history:{iteration:number;exploitability:number;exploitabilityPotPct:number}[] }
+export interface TurnPublicValue {nodeId:number;reachProbability:number;net:number[]|null;turnProbabilities?:{card:string;probability:number|null}[];riverProbabilities?:{card:string;probability:number|null}[]}
+export interface RiverSolution { contractVersion?:1;valuation?:ChipValuation; scope?:string; flopTree?:TurnPublicTree; turnTree?:TurnPublicTree; performance?:RiverPerformance; iterationsCompleted:number; stopReason:string; targetReached:boolean; runtimeMs:number; jointDeals:number; informationSets:number; notes:string[]; metrics:{expectedNet:number[];bestResponseNet:number[];deviationGains:number[];nashConv:number;exploitability:number;exploitabilityPotPct:number;nodePolicies:SolverNode[];publicValues?:TurnPublicValue[]}; history:{iteration:number;exploitability:number;exploitabilityPotPct:number}[] }
 
 export interface JobProgress {phase:string;completedIterations:number;maxIterations:number;checkpoint?:{iteration:number;exploitabilityPotPct:number}}
 export interface ServerJob {id:string;requestId:string;status:string;progress:JobProgress;error?:{message:string;status:number}|null;solution?:RiverSolution;expiresAt?:number|null}
@@ -232,10 +233,150 @@ export interface IcmSnapshot {model:string;method:string;playerCount:number;tota
 
 /** Fixed responses are assumptions, not an equilibrium policy. Weights normalize over legal actions. */
 export type ActionWeights=Partial<Record<'fold'|'check'|'call'|'bet'|'raise'|'allin',number>>;
-export interface ResponseProfile {turn:ActionWeights;river:ActionWeights;combos?:{cards:string[];turn?:ActionWeights;river?:ActionWeights}[]}
+export interface ResponseProfile {flop?:ActionWeights;turn:ActionWeights;river:ActionWeights;combos?:{cards:string[];flop?:ActionWeights;turn?:ActionWeights;river?:ActionWeights}[]}
 export interface FixedResponsePolicy {confirmed:true;players:ResponseProfile[]}
 export interface TournamentTreeContext {fieldConfirmed:true;eliminationRule:'starting-stack-split';handStartStacks:number[];otherPlayers:{name:string;stack:number}[];payouts:number[]}
-export interface TournamentTreeRequest {analysisKind:'fixed-policy-icm';street:'turn'|'river';spot:Omit<import('./index').RiverSpotRequest,'gameMode'>&{gameMode:'tournament'};tournament:TournamentTreeContext;responsePolicy:FixedResponsePolicy}
+export interface TournamentTreeRequest {analysisKind:'fixed-policy-icm';street:'flop'|'turn'|'river';spot:Omit<import('./index').RiverSpotRequest,'gameMode'>&{gameMode:'tournament'};tournament:TournamentTreeContext;responsePolicy:FixedResponsePolicy}
+export type TournamentSolveRequest = Omit<TournamentTreeRequest,'analysisKind'|'responsePolicy'> & {analysisKind:'iterative-icm';iterations?:number};
 export interface TournamentActionValue {index:number;type:string;label:string;frequency:number|null;prizeEv:number|null;chipNet:number|null;deltaPrize:number|null;deltaChips:number|null;expectedPrizes:(number|null)[]}
-export interface TournamentNodeValue {nodeId:number;reachProbability:number;expectedPrizes:(number|null)[];riverProbabilities?:{card:string;probability:number|null}[];actor?:number;referenceAction?:number;preferredActions?:number[];actions?:TournamentActionValue[];combos?:{cards:string[];reachProbability:number;conditionalProbability:number|null;valueKind:string;frequencies:number[];prizeEv:(number|null)[];chipNet:(number|null)[]}[]}
-export interface TournamentTreeAnalysis {contractVersion:1;analysisKind:'fixed-policy-icm';valuation:import('./index').IcmTreeValuation;street:'turn'|'river';runtimeMs:number;fingerprint:string;input:{spot:unknown;tournament:TournamentTreeContext;responsePolicy:FixedResponsePolicy};field:{players:{name:string;stack:number}[];payouts:number[];totalPrize:number};privateDeals:number;scenarios:number;nodeDealVisits:number;uniqueOutcomes:number;limits:Record<string,number>;tree:TurnPublicNode[];nodes:TournamentNodeValue[];notes:string[]}
+export interface TournamentNodeValue {turnProbabilities?:{card:string;probability:number|null}[];nodeId:number;reachProbability:number;expectedPrizes:(number|null)[];riverProbabilities?:{card:string;probability:number|null}[];actor?:number;referenceAction?:number;preferredActions?:number[];actions?:TournamentActionValue[];combos?:{cards:string[];reachProbability:number;conditionalProbability:number|null;valueKind:string;frequencies:number[];prizeEv:(number|null)[];chipNet:(number|null)[]}[]}
+export interface TournamentTreeAnalysis {contractVersion:1;analysisKind:'fixed-policy-icm'|'iterative-icm';strategy?:{iterations:number;unilateralResponses:{player:number;profilePrize:number;bestResponsePrize:number;gain:number}[]};valuation:import('./index').IcmTreeValuation;street:'flop'|'turn'|'river';runtimeMs:number;fingerprint:string;input:{spot:unknown;tournament:TournamentTreeContext;responsePolicy?:FixedResponsePolicy};field:{players:{name:string;stack:number}[];payouts:number[];totalPrize:number};privateDeals:number;scenarios:number;nodeDealVisits:number;uniqueOutcomes:number;limits:Record<string,number>;tree:TurnPublicNode[];nodes:TournamentNodeValue[];notes:string[]}
+
+export interface PushFoldRequest {
+  players: { name: string; stack: number; pushRange?: string; callRange?: string }[];
+  outsidePlayers?: { name: string; stack: number }[];
+  hero: number;
+  dealer: number;
+  shover?: number;
+  smallBlind: number;
+  bigBlind: number;
+  ante: number;
+  payouts: number[];
+  samples?: number;
+  seed?: number;
+  hand?: [string, string];
+}
+export interface PushFoldAnalysis {
+  model: 'fixed-response-policy';
+  method: 'monte-carlo';
+  samplesPerHand: number;
+  seed: number;
+  action: 'push' | 'call';
+  rows: {
+    hand: string;
+    aggressive: { chips: number; prize: number };
+    fold: { chips: number; prize: number };
+    prizeDelta: number;
+    chipDelta: number;
+    confidence95: [number, number];
+    recommendation: 'push' | 'call' | 'fold' | 'close';
+  }[];
+  blockedHands: string[];
+}
+
+export type PushFoldSolveRequest = Pick<PushFoldRequest, 'outsidePlayers' | 'dealer' | 'smallBlind' | 'bigBlind' | 'ante' | 'payouts' | 'seed'> & {
+  players: { name: string; stack: number }[];
+  rounds?: number;
+};
+export interface HeadsUpNashRequest {
+  /** [small blind / button, big blind] stacks in whole chips. */
+  stacks: [number, number];
+  smallBlind: number; bigBlind: number; ante?: number;
+  /** Omit for chip EV. Provide prizes for ICM, plus other tables' stacks in outsideStacks. */
+  payouts?: number[]; outsideStacks?: number[];
+  iterations?: number;
+}
+export interface HeadsUpNashSolution {
+  model: 'exact-heads-up-nash'; valuation: 'chip-ev' | 'icm-prize-ev'; equityVersion: string; iterations: number;
+  hands: string[];
+  push: number[]; call: (number | null)[];
+  pushEv: number[]; foldEv: number; callEv: (number | null)[]; callFoldEv: number;
+  pushPercent: number; callPercent: number;
+  exploitability: { sb: number; bb: number; relativeToPool: number };
+}
+export interface ThreeHandedRequest {
+  /** [button, small blind, big blind] stacks in whole chips. */
+  stacks: [number, number, number];
+  smallBlind: number; bigBlind: number; ante?: number;
+  payouts?: number[]; outsideStacks?: number[];
+  samples?: number; iterations?: number;
+}
+export interface ThreeHandedSolution {
+  model: 'sampled-three-handed-nash'; valuation: 'chip-ev' | 'icm-prize-ev';
+  samples: number; iterations: number; seed: number; hands: string[];
+  contexts: { id: 'btnPush' | 'sbPush' | 'sbCall' | 'bbCallSb' | 'bbCallBtn' | 'bbCallBoth'; seat: 0 | 1 | 2; frequencies: (number | null)[]; percent: number }[];
+  exploitability: { button: number; smallBlind: number; bigBlind: number; relativeToPool: number };
+}
+export interface ThreeHandedLibrary {
+  version: string; bigBlind: number; smallBlind: number; samples: number; iterations: number;
+  hands: string[]; contexts: string[]; depths: number[]; antes: { id: string; ante: number }[];
+  entries: Record<string, Record<string, { percent: number[]; frequencies: (number | null)[][]; exploitability: number }>>;
+}
+export interface HeadsUpLibrary {
+  version: string; bigBlind: number; smallBlind: number; hands: string[];
+  depths: number[]; antes: { id: string; ante: number }[];
+  entries: Record<string, Record<string, { push: number[]; call: (number | null)[]; pushPercent: number; callPercent: number }>>;
+}
+export interface PushFoldSolution {
+  model: 'sampled-iterative-icm';
+  rounds: number;
+  seed: number;
+  trainingDeals: number;
+  evaluationDeals: number;
+  hands: string[];
+  seats: { seat: number; name: string; position: string }[];
+  contexts: {
+    id: number;
+    seat: number;
+    action: 'push' | 'call';
+    shover: number | null;
+    priorCallers: number;
+    visits: number[];
+    frequencies: (number | null)[];
+  }[];
+  deviations: { seat: number; gain: number; confidence95: [number, number] }[];
+}
+
+export interface PreflopPreset {
+  id: string;
+  label: string;
+  mode: 'cash' | 'tournament';
+  valuation: 'chip-ev' | 'icm-prize-ev';
+}
+export interface PreflopCatalog {
+  version: string;
+  presets: PreflopPreset[];
+}
+export interface PreflopChart extends PreflopPreset, Omit<PushFoldSolution, 'model'> {
+  version: string;
+  config: Pick<PushFoldSolveRequest, 'players' | 'dealer' | 'smallBlind' | 'bigBlind' | 'ante'> &
+    Partial<Pick<PushFoldSolveRequest, 'payouts' | 'outsidePlayers'>>;
+}
+
+export interface MultiwayRequest {
+  mode: 'cash' | 'tournament';
+  board: string[];
+  /** Clockwise order. Seat 1 is Hero; Seat 2 is the bettor when facing a wager. */
+  players: { name: string; input: string[] | PlayerInput; behind: number; invested: number; callFrequency?: number }[];
+  dealer: number;
+  sizes?: number[];
+  facingBet?: number;
+  chipUnit?: number;
+  samples?: number;
+  seed?: number;
+  tournament?: { confirmed: true; outsidePlayers: { name: string; stack: number }[]; payouts: number[] };
+}
+export interface MultiwayAnalysis {
+  model: 'fixed-response-checkdown';
+  mode: MultiwayRequest['mode'];
+  samples: number;
+  seed: number;
+  board: string[];
+  pot: number;
+  hero: string;
+  field?: { name: string; stack: number }[];
+  payouts?: number[];
+  rangeStats: { playerIndex: number; availableCombos: number; blockedCombos: number; totalCombos: number }[];
+  actions: { type: 'check' | 'bet' | 'fold' | 'call'; amount: number; chipEv: number; prizeEv: number | null;
+    delta: number; interval95: [number, number] }[];
+}
