@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "dev": "node scripts/dev.js",
     "generate:equity": "node scripts/generateEquity.js",
-    "generate:depth": "node scripts/generateDepthLibrary.js"
+    "generate:depth": "node scripts/generateDepthLibrary.js",
+    "generate:three": "node scripts/generateThreeHandedLibrary.js"
   },
   "keywords": [],
   "author": "",

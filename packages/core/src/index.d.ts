@@ -41,6 +41,7 @@ export interface ApiClient {
  getPreflopChart(id:string,init?:TransportInit):Promise<{success:true;chart:import('./models').PreflopChart}>;
  analyzePushFold(input:import('./models').PushFoldRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').PushFoldAnalysis}>;
  solvePushFold(input:import('./models').PushFoldSolveRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').PushFoldSolution}>;
+ getThreeHandedLibrary(init?:TransportInit):Promise<{success:true;library:import('./models').ThreeHandedLibrary}>;
  getHeadsUpLibrary(init?:TransportInit):Promise<{success:true;library:import('./models').HeadsUpLibrary}>;
  solveThreeHanded(input:import('./models').ThreeHandedRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').ThreeHandedSolution}>;
  solveHeadsUpNash(input:import('./models').HeadsUpNashRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').HeadsUpNashSolution}>;

@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import type { HeadsUpLibrary, HeadsUpNashSolution } from "@river-poker-lab/core";
 import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
 import { NashMatrix } from "./NashMatrix";
-import { ThreeHandedPanel } from "./ThreeHandedPanel";
+import { ThreeHandedLibraryView, ThreeHandedPanel } from "./ThreeHandedPanel";
 
 const { format } = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
@@ -61,7 +61,8 @@ function DepthLibrary() {
 
 
 export function HeadsUpNashPanel() {
-  const [view, setView] = useState<"library" | "custom" | "three">("library");
+  const [view, setView] = useState<"library" | "custom">("library");
+  const [players, setPlayers] = useState<"two" | "three">("two");
   const [stacks, setStacks] = useState(["1000", "1000"]);
   const [smallBlind, setSmallBlind] = useState("50");
   const [bigBlind, setBigBlind] = useState("100");
@@ -103,12 +104,15 @@ export function HeadsUpNashPanel() {
 
   return (
     <section className="sidebar-section push-fold-panel" aria-label="Heads-up push/fold Nash solver">
+      <div role="group" aria-label="Players" className="river-settings">
+        <button type="button" aria-pressed={players === "two"} className="secondary-button" onClick={() => setPlayers("two")}>Heads-up</button>
+        <button type="button" aria-pressed={players === "three"} className="secondary-button" onClick={() => setPlayers("three")}>3-handed</button>
+      </div>
       <div role="group" aria-label="Mode" className="river-settings">
         <button type="button" aria-pressed={view === "library"} className="secondary-button" onClick={() => setView("library")}>Ranges by depth</button>
         <button type="button" aria-pressed={view === "custom"} className="secondary-button" onClick={() => setView("custom")}>Custom spot · ICM</button>
-        <button type="button" aria-pressed={view === "three"} className="secondary-button" onClick={() => setView("three")}>3-handed</button>
       </div>
-      {view === "library" ? <DepthLibrary /> : view === "three" ? <ThreeHandedPanel /> : <>
+      {players === "three" ? (view === "library" ? <ThreeHandedLibraryView /> : <ThreeHandedPanel />) : view === "library" ? <DepthLibrary /> : <>
       <p className="field-help">Exact heads-up equilibrium: the button shoves or folds, the big blind calls or folds.
         Solved on a precomputed 169×169 equity table. Leave payouts empty for chip EV, or enter prizes (and other tables’ stacks) for ICM.</p>
       <form onSubmit={submit}>

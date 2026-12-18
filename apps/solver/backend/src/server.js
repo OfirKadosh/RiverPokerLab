@@ -36,6 +36,11 @@ function createApp({ practiceProgress, practiceSpots, auth, frontendDir = null, 
     res.json({ success: true, library: require("./data/headsUpDepth.json") });
   });
 
+  app.get("/api/push-fold/library-three", (req, res) => {
+    res.set("Cache-Control", "public, max-age=3600");
+    res.json({ success: true, library: require("./data/threeHandedDepth.json") });
+  });
+
   app.get("/api/preflop-charts/:id", (req, res) => {
     const chart = getPreflopChart(req.params.id);
     if (!chart) return res.status(404).json({ success: false, error: "Preflop chart not found." });

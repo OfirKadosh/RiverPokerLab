@@ -47,3 +47,17 @@ test("Every terminal outcome, including side pots and ties, conserves chips", ()
     assert(Math.abs(table[i] + table[i + 1] + table[i + 2] - 4050) < 1e-9, `row ${i / 3}`);
   }
 });
+
+test("The precomputed three-handed library covers 3–25 BB and tightens with depth", () => {
+  const library = require("../../data/threeHandedDepth.json");
+  assert.deepEqual(library.depths, Array.from({ length: 23 }, (_, i) => i + 3));
+  assert.deepEqual(library.contexts, ["btnPush", "sbPush", "sbCall", "bbCallSb", "bbCallBtn", "bbCallBoth"]);
+  for (const { id } of library.antes) {
+    const button = (depth) => library.entries[id][depth].percent[0];
+    assert(button(4) > button(10) && button(10) > button(20), id);
+    const entry = library.entries[id][10];
+    assert.equal(entry.frequencies.length, 6);
+    assert.equal(entry.frequencies[0].length, 169);
+    assert(entry.exploitability < 0.01, `exploitability ${entry.exploitability}`);
+  }
+});

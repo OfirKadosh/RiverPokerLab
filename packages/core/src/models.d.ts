@@ -307,6 +307,11 @@ export interface ThreeHandedSolution {
   contexts: { id: 'btnPush' | 'sbPush' | 'sbCall' | 'bbCallSb' | 'bbCallBtn' | 'bbCallBoth'; seat: 0 | 1 | 2; frequencies: (number | null)[]; percent: number }[];
   exploitability: { button: number; smallBlind: number; bigBlind: number; relativeToPool: number };
 }
+export interface ThreeHandedLibrary {
+  version: string; bigBlind: number; smallBlind: number; samples: number; iterations: number;
+  hands: string[]; contexts: string[]; depths: number[]; antes: { id: string; ante: number }[];
+  entries: Record<string, Record<string, { percent: number[]; frequencies: (number | null)[][]; exploitability: number }>>;
+}
 export interface HeadsUpLibrary {
   version: string; bigBlind: number; smallBlind: number; hands: string[];
   depths: number[]; antes: { id: string; ante: number }[];
