@@ -278,6 +278,22 @@ export type PushFoldSolveRequest = Pick<PushFoldRequest, 'outsidePlayers' | 'dea
   players: { name: string; stack: number }[];
   rounds?: number;
 };
+export interface HeadsUpNashRequest {
+  /** [small blind / button, big blind] stacks in whole chips. */
+  stacks: [number, number];
+  smallBlind: number; bigBlind: number; ante?: number;
+  /** Omit for chip EV. Provide prizes for ICM, plus other tables' stacks in outsideStacks. */
+  payouts?: number[]; outsideStacks?: number[];
+  iterations?: number;
+}
+export interface HeadsUpNashSolution {
+  model: 'exact-heads-up-nash'; valuation: 'chip-ev' | 'icm-prize-ev'; equityVersion: string; iterations: number;
+  hands: string[];
+  push: number[]; call: (number | null)[];
+  pushEv: number[]; foldEv: number; callEv: (number | null)[]; callFoldEv: number;
+  pushPercent: number; callPercent: number;
+  exploitability: { sb: number; bb: number; relativeToPool: number };
+}
 export interface PushFoldSolution {
   model: 'sampled-iterative-icm';
   rounds: number;

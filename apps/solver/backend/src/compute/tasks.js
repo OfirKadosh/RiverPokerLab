@@ -3,6 +3,7 @@ const {compareTournamentTree,solveTournamentTree}=require('../engine/tournamentT
 const { calculateSnapshot, analyzeClosingCall } = require('../engine/analysis');
 const { solvePushFold } = require('../engine/pushFoldSolver');
 const { analyzePushFold } = require('../engine/pushFold');
+const { solveHeadsUp } = require('../preflop/headsUp');
 const { calculateICM } = require('../engine/icm');
 const { previewWeightedRange } = require('../engine/weightedRanges');
 const { solveTurnTree, solveFlopTree } = require('../engine/turnSolver');
@@ -26,6 +27,7 @@ function executeTask(kind, input, hooks = {}) {
     case 'multiway': return analyzeMultiway(input);
     case 'pushFold': return analyzePushFold(input);
     case 'pushFoldSolve': return solvePushFold(input);
+    case 'pushFoldNash': return solveHeadsUp(input, { iterations: input?.iterations });
     case 'icm': return calculateICM(input);
     case 'range': return previewWeightedRange(input, input.deadCards);
     default: throw new ValidationError('Unsupported calculation task.');

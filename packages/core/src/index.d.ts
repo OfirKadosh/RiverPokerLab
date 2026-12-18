@@ -41,6 +41,7 @@ export interface ApiClient {
  getPreflopChart(id:string,init?:TransportInit):Promise<{success:true;chart:import('./models').PreflopChart}>;
  analyzePushFold(input:import('./models').PushFoldRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').PushFoldAnalysis}>;
  solvePushFold(input:import('./models').PushFoldSolveRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').PushFoldSolution}>;
+ solveHeadsUpNash(input:import('./models').HeadsUpNashRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').HeadsUpNashSolution}>;
  compareTournamentTree(input:import('./models').TournamentTreeRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').TournamentTreeAnalysis}>;
  solveTournamentTree(input:import('./models').TournamentSolveRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').TournamentTreeAnalysis}>;
  buildRiverTree(input:RiverSpotRequest,init?:TransportInit):Promise<{success:true;tree:RiverTree}>;
