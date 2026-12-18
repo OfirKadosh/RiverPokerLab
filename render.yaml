@@ -1,4 +1,5 @@
-# A Blueprint creates the service only when explicitly applied in Render.
+# Each product is its own web service (its API also serves its built client). A Blueprint creates
+# services only when explicitly applied in Render. All three share one MongoDB, so one account works everywhere.
 services:
   - type: web
     name: river-poker-lab
@@ -6,8 +7,72 @@ services:
     plan: free
     branch: main
     autoDeployTrigger: "off"
-    buildCommand: npm --prefix backend ci --omit=dev && npm --prefix frontend ci --include=dev && npm run build
-    startCommand: npm start
+    buildCommand: npm ci --include=dev && npm --workspace @river-poker-lab/solver-frontend run build
+    startCommand: npm run start:solver
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: AUTH_ALLOW_DEV_DELIVERY
+        value: "false"
+      - key: AUTH_ALLOW_MANUAL_DELIVERY
+        value: "true"
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: SMS_PROVIDER
+        value: disabled
+      - key: VITE_API_URL
+        value: /api
+  - type: web
+    name: river-bankroll
+    runtime: node
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm --workspace @river-poker-lab/bankroll-frontend run build
+    startCommand: npm run start:bankroll
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: AUTH_ALLOW_DEV_DELIVERY
+        value: "false"
+      - key: AUTH_ALLOW_MANUAL_DELIVERY
+        value: "true"
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: SMS_PROVIDER
+        value: disabled
+      - key: VITE_API_URL
+        value: /api
+  - type: web
+    name: river-home-cash
+    runtime: node
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm --workspace @river-poker-lab/home-cash-frontend run build
+    startCommand: npm run start:home-cash
     healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
