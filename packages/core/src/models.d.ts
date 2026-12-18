@@ -294,6 +294,19 @@ export interface HeadsUpNashSolution {
   pushPercent: number; callPercent: number;
   exploitability: { sb: number; bb: number; relativeToPool: number };
 }
+export interface ThreeHandedRequest {
+  /** [button, small blind, big blind] stacks in whole chips. */
+  stacks: [number, number, number];
+  smallBlind: number; bigBlind: number; ante?: number;
+  payouts?: number[]; outsideStacks?: number[];
+  samples?: number; iterations?: number;
+}
+export interface ThreeHandedSolution {
+  model: 'sampled-three-handed-nash'; valuation: 'chip-ev' | 'icm-prize-ev';
+  samples: number; iterations: number; seed: number; hands: string[];
+  contexts: { id: 'btnPush' | 'sbPush' | 'sbCall' | 'bbCallSb' | 'bbCallBtn' | 'bbCallBoth'; seat: 0 | 1 | 2; frequencies: (number | null)[]; percent: number }[];
+  exploitability: { button: number; smallBlind: number; bigBlind: number; relativeToPool: number };
+}
 export interface HeadsUpLibrary {
   version: string; bigBlind: number; smallBlind: number; hands: string[];
   depths: number[]; antes: { id: string; ante: number }[];

@@ -2,35 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { HeadsUpLibrary, HeadsUpNashSolution } from "@river-poker-lab/core";
 import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
-import { startingHandMatrix } from "./PushFoldSolutionView";
+import { NashMatrix } from "./NashMatrix";
+import { ThreeHandedPanel } from "./ThreeHandedPanel";
 
 const { format } = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
 const list = (text: string) => text.trim() ? text.split(",").map((part) => part.trim() ? Number(part) : NaN) : [];
 
 type Side = "push" | "call";
-
-function NashMatrix({ hands, values, selected, onSelect }: {
-  hands: string[]; values: (number | null)[]; selected: string; onSelect: (hand: string) => void;
-}) {
-  return (
-    <div className="push-fold-matrix-scroll">
-      <div className="push-fold-matrix push-fold-solved-matrix" role="group" aria-label="Equilibrium hand matrix">
-        {startingHandMatrix.map((hand) => {
-          const value = values[hands.indexOf(hand)];
-          return (
-            <button type="button" key={hand} aria-pressed={selected === hand}
-              aria-label={`${hand}: ${value === null ? "never reached" : percent(value)}`}
-              className={value === null ? "unsampled" : value >= 0.5 ? "value-positive" : undefined}
-              onClick={() => onSelect(hand)}>
-              <span>{hand}</span><span>{value === null ? "–" : Math.round(value * 100)}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 function DepthLibrary() {
   const [library, setLibrary] = useState<HeadsUpLibrary>();
@@ -82,7 +61,7 @@ function DepthLibrary() {
 
 
 export function HeadsUpNashPanel() {
-  const [view, setView] = useState<"library" | "custom">("library");
+  const [view, setView] = useState<"library" | "custom" | "three">("library");
   const [stacks, setStacks] = useState(["1000", "1000"]);
   const [smallBlind, setSmallBlind] = useState("50");
   const [bigBlind, setBigBlind] = useState("100");
@@ -127,8 +106,9 @@ export function HeadsUpNashPanel() {
       <div role="group" aria-label="Mode" className="river-settings">
         <button type="button" aria-pressed={view === "library"} className="secondary-button" onClick={() => setView("library")}>Ranges by depth</button>
         <button type="button" aria-pressed={view === "custom"} className="secondary-button" onClick={() => setView("custom")}>Custom spot · ICM</button>
+        <button type="button" aria-pressed={view === "three"} className="secondary-button" onClick={() => setView("three")}>3-handed</button>
       </div>
-      {view === "library" ? <DepthLibrary /> : <>
+      {view === "library" ? <DepthLibrary /> : view === "three" ? <ThreeHandedPanel /> : <>
       <p className="field-help">Exact heads-up equilibrium: the button shoves or folds, the big blind calls or folds.
         Solved on a precomputed 169×169 equity table. Leave payouts empty for chip EV, or enter prizes (and other tables’ stacks) for ICM.</p>
       <form onSubmit={submit}>

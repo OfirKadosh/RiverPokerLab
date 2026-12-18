@@ -42,6 +42,7 @@ export interface ApiClient {
  analyzePushFold(input:import('./models').PushFoldRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').PushFoldAnalysis}>;
  solvePushFold(input:import('./models').PushFoldSolveRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').PushFoldSolution}>;
  getHeadsUpLibrary(init?:TransportInit):Promise<{success:true;library:import('./models').HeadsUpLibrary}>;
+ solveThreeHanded(input:import('./models').ThreeHandedRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').ThreeHandedSolution}>;
  solveHeadsUpNash(input:import('./models').HeadsUpNashRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').HeadsUpNashSolution}>;
  compareTournamentTree(input:import('./models').TournamentTreeRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').TournamentTreeAnalysis}>;
  solveTournamentTree(input:import('./models').TournamentSolveRequest,init?:TransportInit):Promise<{success:true;analysis:import('./models').TournamentTreeAnalysis}>;

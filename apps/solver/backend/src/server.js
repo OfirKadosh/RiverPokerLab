@@ -68,6 +68,7 @@ function createApp({ practiceProgress, practiceSpots, auth, frontendDir = null, 
   app.post("/api/push-fold", pushFoldRoute("pushFold"));
   app.post("/api/push-fold/solve", pushFoldRoute("pushFoldSolve"));
   app.post("/api/push-fold/nash", pushFoldRoute("pushFoldNash"));
+  app.post("/api/push-fold/three", pushFoldRoute("pushFoldThree"));
 
   const tournamentTreeRoute=task=>async(req,res)=>{
     try{const analysis=await compute(req,res,task,req.body);if(!res.destroyed)res.json({success:true,analysis});}

@@ -64,3 +64,5 @@ In free equity mode, starting stacks are recorded before forced blinds and curre
 
 The **Existing call amount** disclosure preserves the original request field. It does not create a betting history or enable decision analysis.
 
+
+**Three-handed Nash** (`/api/push-fold/three`): button / small blind / big blind shove-or-fold on a fixed sample of ranked deals with full side-pot settlement, valued in chip EV or ICM prizes. It is an approximation (fictitious play on a sample); `src/preflop/threeHanded.js` documents the method and the response reports the remaining best-response gain per seat.

@@ -33,6 +33,7 @@ function createApiClient({baseUrl,fetch:transport=globalThis.fetch,credentials='
     analyzePushFold:(input,init)=>json('/push-fold',input,'POST',init,Math.max(timeoutMs,55000)),
     solvePushFold:(input,init)=>json('/push-fold/solve',input,'POST',init,Math.max(timeoutMs,55000)),
     getHeadsUpLibrary:init=>request('/push-fold/library',init),
+    solveThreeHanded:(input,init)=>json('/push-fold/three',input,'POST',init,Math.max(timeoutMs,55000)),
     solveHeadsUpNash:(input,init)=>json('/push-fold/nash',input,'POST',init,Math.max(timeoutMs,55000)),
     compareTournamentTree:(input,init)=>json('/tournament-tree',input,'POST',init,Math.max(timeoutMs,55000)),
     solveTournamentTree:(input,init)=>json('/tournament-tree/solve',input,'POST',init,Math.max(timeoutMs,55000)),
