@@ -1,6 +1,7 @@
 const { createPreviewShell } = require('@river-poker-lab/platform');
 const { createApp } = require('../server');
 const { memoryPracticeProgress } = require('../practice/progress');
+const { memoryPracticeSpots } = require('../practice/spotStore');
 
 // Real calculations with an ephemeral identity; saving and account actions are blocked.
 function createPreviewApp(env = process.env) {
@@ -17,7 +18,7 @@ function createPreviewApp(env = process.env) {
     build: (auth) => {
       const router = require('express').Router();
       router.get('/api/spots', (req, res) => res.json({ success: true, spots: [], preview: true }));
-      router.use(createApp({ practiceProgress: memoryPracticeProgress(), auth }));
+      router.use(createApp({ practiceProgress: memoryPracticeProgress(), practiceSpots: memoryPracticeSpots(), auth }));
       return router;
     },
   });

@@ -1,6 +1,6 @@
 # Development roadmap
 
-> **Layout 2.0:** the application is now three independent products (Solver, Bankroll, Home Cash) on shared account and web platforms. The stage history below describes the Solver unless stated otherwise; Bankroll (1.1) and Home Cash are their own products. Light/Plus workspaces no longer exist. See the root [README](../README.md).
+> **Layout 2.0:** the application is now three independent products (Solver, Bankroll, Home Cash) on shared account and web platforms. The stage history below describes the Solver unless stated otherwise; Bankroll (1.1) and Home Cash are their own products. Light/Plus workspaces no longer exist. Stages 15–20 (push/fold ICM, flop tree, precomputed preflop charts, multiway, guided practice) are merged into the Solver. See the root [README](../README.md).
 
 The code, UI and documentation are English. Development explanations are Hebrew. Each delivered stage includes a complete cumulative source package.
 

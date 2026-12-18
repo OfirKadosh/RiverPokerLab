@@ -9,7 +9,9 @@ npm run preview:solver    # every screen locally, no sign-in or database
 npm test --workspace @river-poker-lab/solver-backend
 ```
 
-**Boundaries.** The solver covers heads-up Hold'em cash river and turn-and-river trees with one configured opening size per street and a fixed abstraction. It does not solve the flop or preflop, multiway pots, Omaha strategy or tournament equilibria, and it is not unrestricted GTO. Practice progress is stored on the account document, and solver jobs and open practice questions live in process memory, so a server restart loses them.
+**Tools added in stages 15–20** (merged from the `feature/15`–`feature/20` branches): Push/Fold ICM (fixed-range comparison and a sampled solver), Preflop charts (precomputed short-stack ranges for cash and tournaments), Multiway (bounded chip EV and ICM comparison for three to six players under fixed responses), Flop tree (bounded heads-up flop strategy with later streets, plus fixed-response tournament ICM on flop, turn and river), guided river lessons, practice on your own saved hands and "what if" range replacements.
+
+**Boundaries.** The strategy solvers cover bounded heads-up Hold'em trees with one configured opening size per street and a fixed abstraction; they are not unrestricted GTO. The multiway and tournament tools evaluate fixed responses rather than solving equilibria. Omaha is equity-only. Practice progress is stored on the account document, and open practice questions are stored in MongoDB for 30 minutes (`PracticeSpot`, removed automatically), so they survive a restart. Background solver jobs stay in process memory: a running job cannot outlive its server anyway, and finished results are kept for ten minutes.
 
 ## Current capabilities
 

@@ -8,6 +8,7 @@ const { ledgerConfig, calculationSettings } = require("../analysis");
 const { replayBetting } = require("../betting");
 const { validateTournament } = require("../tournament");
 const { practiceRoutes } = require("../../practice/routes");
+const { memoryPracticeSpots } = require("../../practice/spotStore");
 const { memoryPracticeProgress } = require("../../practice/progress");
 
 test("Every starter template grades legal river actions using the correct EV unit", () => {
@@ -62,6 +63,7 @@ test("Practice withholds feedback, scopes spots to the account, and grades only 
   app.use("/practice", practiceRoutes(
     (req, res, kind, input) => executeTask(kind, input), memoryPracticeProgress(),
     async (owner, id) => owner === "alice" && id === savedId ? saved : null,
+    memoryPracticeSpots(),
   ));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");

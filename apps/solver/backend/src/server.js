@@ -21,9 +21,9 @@ const { validateTournament } = require("./engine/tournament");
 const { createBaseApp, startServer, frontendDirectory } = require("@river-poker-lab/platform");
 const { computeForRequest, ComputeError, pool } = require("./compute/pool");
 const { SolverJobs, JobError } = require("./compute/solverJobs");
-function createApp({ practiceProgress, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
+function createApp({ practiceProgress, practiceSpots, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
   return createBaseApp({ auth, frontendDir, databaseReady, routes(app, { auth }) {
-  app.use("/api/practice", practiceRoutes(compute, practiceProgress));
+  app.use("/api/practice", practiceRoutes(compute, practiceProgress, undefined, practiceSpots));
 
   app.get("/api/capabilities",(req,res)=>res.json({success:true,capabilities:capabilities(auth.preview===true)}));
 
@@ -350,7 +350,7 @@ function createApp({ practiceProgress, auth, frontendDir = null, databaseReady, 
 }
 const app = createApp({ frontendDir: require.main === module ? frontendDirectory(path.resolve(__dirname, "../../frontend/dist")) : null });
 // Importing the app for tests must not connect to the production database.
-if (require.main === module) startServer(app, { models: [Spot], onStop: () => pool.close() });
+if (require.main === module) startServer(app, { models: [Spot, require("./models/PracticeSpot")], onStop: () => pool.close() });
 
 module.exports = app;
 module.exports.createApp = createApp;

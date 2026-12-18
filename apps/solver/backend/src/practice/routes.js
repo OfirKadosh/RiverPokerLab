@@ -6,14 +6,14 @@ const { ValidationError } = require("../engine/errors");
 const { ComputeError } = require("../compute/pool");
 const Spot = require("../models/Spot");
 const { ProgressError, mongoPracticeProgress } = require("./progress");
+const { mongoPracticeSpots } = require("./spotStore");
 
 const lifetime = 30 * 60 * 1000;
-const maxSpots = 2000;
 
 function practiceRoutes(compute, progress = mongoPracticeProgress(),
-  findSavedSpot = (ownerId, id) => Spot.findOne({ _id: id, ownerId }).lean()) {
+  findSavedSpot = (ownerId, id) => Spot.findOne({ _id: id, ownerId }).lean(),
+  spots = mongoPracticeSpots()) {
   const router = express.Router();
-  const spots = new Map();
   const fail = (res, status, error) => res.status(status).json({ success: false, error });
 
   router.get("/progress", async (req, res) => {
@@ -24,23 +24,14 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
     }
   });
 
-  function createSpot(req, res, question, decision, savedSpotId) {
+  async function createSpot(req, res, question, decision, savedSpotId) {
     if (res.destroyed) return;
     const id = randomUUID();
-    const expiresAt = Date.now() + lifetime;
-    while (spots.size) {
-      const [oldId, oldest] = spots.entries().next().value;
-      if (spots.size < maxSpots && oldest.expiresAt > Date.now()) break;
-      spots.delete(oldId);
-    }
-    spots.set(id, { owner: req.user.id, expiresAt, decision, source: question.source, savedSpotId });
+    await spots.create({ id, owner: req.user.id, expiresAt: Date.now() + lifetime, decision, source: question.source, savedSpotId });
     return res.status(201).json({ success: true, spot: { id, ...question, actions: decision.actions.map(({ type }) => type) } });
   }
 
-  function ownedSpot(req, id) {
-    const spot = spots.get(id);
-    if (spot?.owner === req.user.id && spot.expiresAt > Date.now()) return spot;
-  }
+  const ownedSpot = (req, id) => spots.find(req.user.id, id);
 
   router.post("/spots", async (req, res) => {
     const { mode, source, previousId, savedSpotId, range } = req.body || {};
@@ -53,11 +44,11 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
         if (!saved) return fail(res, 404, "Saved hand unavailable.");
         const exercise = savedRiverExercise(saved);
         if (!exercise) return fail(res, 422, "Practice requires a saved heads-up Hold'em river with an exact closing-call analysis.");
-        return createSpot(req, res, exercise.question, exercise.decision, savedSpotId);
+        return await createSpot(req, res, exercise.question, exercise.decision, savedSpotId);
       }
 
       if (source === "saved-variation") {
-        const previous = ownedSpot(req, previousId);
+        const previous = await ownedSpot(req, previousId);
         if (!previous?.savedSpotId || !previous.answered)
           return fail(res, 404, "Answer the saved hand before opening a variation.");
         const saved = await findSavedSpot(req.user.id, previous.savedSpotId);
@@ -65,11 +56,11 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
         const { original, input } = savedRangeVariation(saved, range);
         const { question, decision } = gradeSavedVariation(saved,
           input.players.find(player => !Array.isArray(player)), await compute(req, res, "decision", input), original);
-        return createSpot(req, res, question, decision, previous.savedSpotId);
+        return await createSpot(req, res, question, decision, previous.savedSpotId);
       }
 
       if (source === "guided-followup") {
-        const original = ownedSpot(req, previousId);
+        const original = await ownedSpot(req, previousId);
         if (original?.source !== "guided" || !original.answered)
           return fail(res, 404, "Answer the guided example before opening its variation.");
       } else if (source !== undefined && source !== "guided") {
@@ -81,7 +72,7 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
         guided ? () => 0 : undefined,
         source === "guided-followup" ? 1 : guided ? 0 : undefined);
       const decision = riverDecision(spotMode, await compute(req, res, kind, input));
-      return createSpot(req, res, { ...question, ...(guided ? { source } : {}) }, decision);
+      return await createSpot(req, res, { ...question, ...(guided ? { source } : {}) }, decision);
     } catch (error) {
       if (res.destroyed) return;
       if (error instanceof ValidationError) return fail(res, 400, error.message);
@@ -93,15 +84,13 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
   router.post("/spots/:id/answer", async (req, res) => {
     const { action, timeZone } = req.body || {};
     if (action !== "fold" && action !== "call") return fail(res, 400, "Choose Fold or Call.");
-    const spot = ownedSpot(req, req.params.id);
-    if (!spot) {
-      return fail(res, 404, "Practice spot unavailable. Start a new spot.");
-    }
     try {
+      const spot = await ownedSpot(req, req.params.id);
+      if (!spot) return fail(res, 404, "Practice spot unavailable. Start a new spot.");
       const { selected, progress: stats, unlockedMilestones } = await progress.record(req.user.id, {
         id: req.params.id, action, correct: spot.decision.accepted.includes(action), expiresAt: spot.expiresAt, timeZone,
       });
-      spot.answered = true;
+      await spots.markAnswered(req.user.id, req.params.id);
       const result = { ...spot.decision, selected, correct: spot.decision.accepted.includes(selected) };
       return res.json({ success: true, result, progress: stats, unlockedMilestones });
     } catch (error) {
