@@ -25,6 +25,10 @@ export const PAGES = [
     label: "Analysis",
     description: "Explore equity, pot payouts and Fold versus Call.",
   },
+  { id: "multiway", label: "Multiway", description: "Compare postflop actions for three to six Hold’em players under fixed responses." },
+  { id: "preflop-charts", label: "Preflop charts", description: "Browse precomputed short-stack push/fold ranges for cash and tournaments." },
+  { id: "push-fold", label: "Push/Fold ICM", description: "Compare preflop all-in decisions under fixed opponent ranges." },
+  { id: "flop", label: "Flop tree", description: "Explore heads-up flop strategy and later streets in a bounded cash game." },
   { id: "turn", label: "Turn tree", description: "Solve a bounded heads-up turn-and-river game with every legal runout." },
   { id: "river", label: "River tree", description: "Explore a restricted heads-up river betting tree and conditional payoffs." },
   {

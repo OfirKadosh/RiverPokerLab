@@ -2,6 +2,7 @@ const path = require("node:path");
 require("dotenv").config(process.env.APP_ENV_FILE ? { path: process.env.APP_ENV_FILE } : {});
 
 const {capabilities}=require("./capabilities");
+const { preflopCatalog, getPreflopChart } = require("./preflopCatalog");
 const Spot = require("./models/Spot");
 const { practiceRoutes } = require("./practice/routes");
 const {
@@ -26,10 +27,48 @@ function createApp({ practiceProgress, auth, frontendDir = null, databaseReady, 
 
   app.get("/api/capabilities",(req,res)=>res.json({success:true,capabilities:capabilities(auth.preview===true)}));
 
-  app.post("/api/tournament-tree",async(req,res)=>{
-    try{const analysis=await compute(req,res,"tournamentTree",req.body);if(!res.destroyed)res.json({success:true,analysis});}
-    catch(error){if(res.destroyed)return;if(error instanceof ComputeError)res.set("Retry-After","1");res.status(error instanceof ValidationError?400:error instanceof ComputeError?error.status:500).json({success:false,error:error instanceof ValidationError||error instanceof ComputeError?error.message:"Cannot compare tournament actions."});}
+  app.get("/api/preflop-charts", (req, res) => {
+    res.json({ success: true, ...preflopCatalog() });
   });
+
+  app.get("/api/preflop-charts/:id", (req, res) => {
+    const chart = getPreflopChart(req.params.id);
+    if (!chart) return res.status(404).json({ success: false, error: "Preflop chart not found." });
+    res.json({ success: true, chart });
+  });
+
+  const pushFoldRoute = (task) => async (req, res) => {
+    try {
+      const analysis = await compute(req, res, task, req.body);
+      if (!res.destroyed) res.json({ success: true, analysis });
+    } catch (error) {
+      if (res.destroyed) return;
+      if (error instanceof ComputeError) res.set("Retry-After", "1");
+      const status = error instanceof ValidationError ? 400 : error instanceof ComputeError ? error.status : 500;
+      res.status(status).json({ success: false, error: status === 500 ? "Push/Fold analysis failed." : error.message });
+    }
+  };
+  app.post("/api/multiway", async (req, res) => {
+    try {
+      const analysis = await compute(req, res, "multiway", req.body);
+      if (!res.destroyed) res.json({ success: true, analysis });
+    } catch (error) {
+      if (res.destroyed) return;
+      if (error instanceof ComputeError) res.set("Retry-After", "1");
+      const status = error instanceof ValidationError ? 400 : error instanceof ComputeError ? error.status : 500;
+      res.status(status).json({ success: false, error: status === 500 ? "Multiway analysis failed." : error.message });
+    }
+  });
+
+  app.post("/api/push-fold", pushFoldRoute("pushFold"));
+  app.post("/api/push-fold/solve", pushFoldRoute("pushFoldSolve"));
+
+  const tournamentTreeRoute=task=>async(req,res)=>{
+    try{const analysis=await compute(req,res,task,req.body);if(!res.destroyed)res.json({success:true,analysis});}
+    catch(error){if(res.destroyed)return;if(error instanceof ComputeError)res.set("Retry-After","1");res.status(error instanceof ValidationError?400:error instanceof ComputeError?error.status:500).json({success:false,error:error instanceof ValidationError||error instanceof ComputeError?error.message:"Cannot compare tournament actions."});}
+  };
+  app.post("/api/tournament-tree",tournamentTreeRoute("tournamentTree"));
+  app.post("/api/tournament-tree/solve",tournamentTreeRoute("tournamentSolve"));
 
   function jobFailure(res,error){
     const status=error instanceof ValidationError?400:error instanceof JobError?error.status:500;
