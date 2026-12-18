@@ -294,6 +294,11 @@ export interface HeadsUpNashSolution {
   pushPercent: number; callPercent: number;
   exploitability: { sb: number; bb: number; relativeToPool: number };
 }
+export interface HeadsUpLibrary {
+  version: string; bigBlind: number; smallBlind: number; hands: string[];
+  depths: number[]; antes: { id: string; ante: number }[];
+  entries: Record<string, Record<string, { push: number[]; call: (number | null)[]; pushPercent: number; callPercent: number }>>;
+}
 export interface PushFoldSolution {
   model: 'sampled-iterative-icm';
   rounds: number;

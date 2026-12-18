@@ -9,7 +9,8 @@
     "generate:preflop": "node scripts/generatePreflop.js",
     "start": "node src/server.js",
     "dev": "node scripts/dev.js",
-    "generate:equity": "node scripts/generateEquity.js"
+    "generate:equity": "node scripts/generateEquity.js",
+    "generate:depth": "node scripts/generateDepthLibrary.js"
   },
   "keywords": [],
   "author": "",

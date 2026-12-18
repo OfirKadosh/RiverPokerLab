@@ -42,3 +42,15 @@ test("Invalid heads-up input is rejected", () => {
   assert.throws(() => solveHeadsUp(chips(10), { iterations: 5 }), ValidationError);
   assert.throws(() => solveHeadsUp({ ...chips(10), payouts: [-1] }), ValidationError);
 });
+
+test("The precomputed depth library covers 2–30 BB and agrees with the live solver", () => {
+  const library = require("../../data/headsUpDepth.json");
+  assert.deepEqual(library.depths, Array.from({ length: 29 }, (_, i) => i + 2));
+  for (const { id } of library.antes) {
+    const p = (depth) => library.entries[id][depth].pushPercent;
+    assert(p(4) > p(10) && p(10) > p(20) && p(20) >= p(30), id);
+    assert.equal(library.entries[id][10].push.length, 169);
+  }
+  const live = solveHeadsUp({ stacks: [1000, 1000], smallBlind: 50, bigBlind: 100 }, { iterations: 8000 });
+  assert(Math.abs(live.pushPercent - library.entries.none[10].pushPercent) < 0.005);
+});
