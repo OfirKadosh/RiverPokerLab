@@ -1,5 +1,5 @@
 // What a final set of stacks is worth to each table seat: chips, ICM prize equity, or ICM plus bounties.
-const { ValidationError } = require("../engine/errors");
+const { ValidationError } = require("./errors");
 const { icmEquities } = require("./icm");
 
 /**

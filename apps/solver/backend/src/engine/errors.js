@@ -1,7 +1,2 @@
-class ValidationError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "ValidationError";
-  }
-}
-module.exports = { ValidationError };
+// One ValidationError class for the whole solver, shared with the preflop package so HTTP handlers can rely on instanceof.
+module.exports = require("@river-poker-lab/preflop/src/errors");

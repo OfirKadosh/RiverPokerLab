@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatRangeNotation, parseRangeNotation } from "@river-poker-lab/core";
 import type { RangeBook, RangeHands } from "@river-poker-lab/core";
 import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
-import { NashMatrix } from "./NashMatrix";
+import { NashMatrix } from "@river-poker-lab/web-kit";
 import { startingHandMatrix } from "./PushFoldSolutionView";
 
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });

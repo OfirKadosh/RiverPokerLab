@@ -2,11 +2,11 @@
 // A fixed deal sample (hands + boards, ranked once) is shared by every iteration, so strategies are
 // compared on identical runouts. Each seat's decision is improved by best responses to the others'
 // average strategy (fictitious play). Utilities are chip EV or ICM prize equity with side pots.
-const { HAND_CLASSES } = require("../engine/pushFold");
+const { HAND_CLASSES } = require("./hands");
 const { evaluate7 } = require("./fastEval");
 const { settle } = require("./settle");
 const { prepareBounties, createValuer } = require("./valuation");
-const { ValidationError } = require("../engine/errors");
+const { ValidationError } = require("./errors");
 
 const N = HAND_CLASSES.length;
 const CLASS_OF = new Uint8Array(52 * 52);

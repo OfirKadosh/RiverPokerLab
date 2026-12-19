@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { solveHeadsUp, icmEquities } = require("../../preflop/headsUp");
-const { ValidationError } = require("../errors");
+const { solveHeadsUp, icmEquities } = require("../src/headsUp");
+const { ValidationError } = require("../src/errors");
 
 const chips = (bb, extra = {}) => ({ stacks: [bb * 100, bb * 100], smallBlind: 50, bigBlind: 100, ...extra });
 const at = (solution, hand, side) => solution[side][solution.hands.indexOf(hand)];
@@ -44,7 +44,7 @@ test("Invalid heads-up input is rejected", () => {
 });
 
 test("The precomputed depth library covers 2–30 BB and agrees with the live solver", () => {
-  const library = require("../../data/headsUpDepth.json");
+  const library = require("../data/headsUpDepth.json");
   assert.deepEqual(library.depths, Array.from({ length: 29 }, (_, i) => i + 2));
   for (const { id } of library.antes) {
     const p = (depth) => library.entries[id][depth].pushPercent;
@@ -76,7 +76,7 @@ test("Busted players take the lowest prizes rather than nothing", () => {
 });
 
 test("Knockout bounties are paid to the players who win the eliminated seat's chips", () => {
-  const { createValuer, prepareBounties } = require("../../preflop/valuation");
+  const { createValuer, prepareBounties } = require("../src/valuation");
   const bounty = prepareBounties({ bounties: [30, 40], bountyCashShare: 0.5, payouts: [100, 0] }, 2);
   const value = createValuer({ stacks: [1000, 1000], prizes: [100, 0], outsideStacks: [], bounty });
   // Seat 0 wins everything: 100 of prize, 20 in cash now and the 50 still in play, i.e. all 70 of bounty money.

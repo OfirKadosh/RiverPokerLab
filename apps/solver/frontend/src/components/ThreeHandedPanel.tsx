@@ -1,31 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ThreeHandedLibrary, ThreeHandedSolution } from "@river-poker-lab/core";
-import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
-import { ANTE_MODES, anteFields, anteLabel } from "./anteLabels";
-import type { AnteMode } from "./anteLabels";
-import { NashMatrix } from "./NashMatrix";
+import { ANTE_MODES, HeadsUpDepthView, LoadingIndicator, NashMatrix, THREE_HANDED_LABELS, ThreeHandedDepthView, anteFields, apiClient } from "@river-poker-lab/web-kit";
+import type { AnteMode } from "@river-poker-lab/web-kit";
 
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
 const { format } = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const list = (text: string) => text.trim() ? text.split(",").map((part) => part.trim() ? Number(part) : NaN) : [];
 
-const LABELS: Record<string, string> = {
-  btnPush: "Button · open shove",
-  sbPush: "Small blind · shove after the button folds",
-  sbCall: "Small blind · call the button’s shove",
-  bbCallSb: "Big blind · call the small blind (button folded)",
-  bbCallBtn: "Big blind · call the button (small blind folded)",
-  bbCallBoth: "Big blind · call vs button shove and small blind call",
-};
+const LABELS = THREE_HANDED_LABELS;
 
 export function ThreeHandedLibraryView() {
   const [library, setLibrary] = useState<ThreeHandedLibrary>();
   const [error, setError] = useState("");
-  const [depth, setDepth] = useState(10);
-  const [ante, setAnte] = useState("none");
-  const [contextIndex, setContextIndex] = useState(0);
-  const [hand, setHand] = useState("AA");
   useEffect(() => {
     const controller = new AbortController();
     apiClient.getThreeHandedLibrary({ signal: controller.signal }).then(({ library: data }) => {
@@ -35,38 +22,7 @@ export function ThreeHandedLibraryView() {
   }, []);
   if (error) return <p role="alert" className="validation-note">{error}</p>;
   if (!library) return <LoadingIndicator label="Loading ranges…" />;
-  const entry = library.entries[ante]?.[String(depth)];
-  return (
-    <section aria-label="Three-handed ranges by stack depth">
-      <p className="field-help">Instant chip-EV equilibrium for three players with equal stacks, in big blinds. Blinds 0.5 / 1 BB.
-        Precomputed on {library.samples.toLocaleString("en")} sampled deals; an approximation.</p>
-      <div className="river-settings">
-        <label className="field-label">Effective stack · {depth} BB
-          <input type="range" min={library.depths[0]} max={library.depths[library.depths.length - 1]} value={depth}
-            onChange={(e) => setDepth(Number(e.target.value))} /></label>
-        <label className="field-label">Ante
-          <select value={ante} onChange={(e) => setAnte(e.target.value)}>
-            {library.antes.filter(({ id }) => library.entries[id]).map((option) => <option key={option.id} value={option.id}>{anteLabel(option, library.bigBlind)}</option>)}
-          </select></label>
-      </div>
-      {entry && (
-        <>
-          <div className="inline-note">
-            <strong>Button shoves {percent(entry.percent[0])} · Small blind {percent(entry.percent[1])} when folded to</strong>
-          </div>
-          <label className="field-label">Decision
-            <select value={contextIndex} onChange={(e) => setContextIndex(Number(e.target.value))}>
-              {library.contexts.map((id, i) => <option key={id} value={i}>{LABELS[id]} · {percent(entry.percent[i])}</option>)}
-            </select>
-          </label>
-          <NashMatrix hands={library.hands} values={entry.frequencies[contextIndex]} selected={hand} onSelect={setHand} />
-          <div className="inline-note" aria-live="polite">
-            <strong>{hand} · {(() => { const v = entry.frequencies[contextIndex][library.hands.indexOf(hand)]; return v === null ? "Rarely reached" : percent(v); })()}</strong>
-          </div>
-        </>
-      )}
-    </section>
-  );
+  return <ThreeHandedDepthView library={library} />;
 }
 
 export function ThreeHandedPanel() {

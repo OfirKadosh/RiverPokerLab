@@ -2,7 +2,7 @@
 // SB (button) either shoves or folds; BB either calls or folds. Utilities are chip-EV or
 // ICM prize equity (including stacks at other tables), evaluated at the final stacks.
 const equityData = require("../data/preflopEquity.json");
-const { ValidationError } = require("../engine/errors");
+const { ValidationError } = require("./errors");
 const { settle } = require("./settle");
 const { icmEquities } = require("./icm");
 const { prepareBounties, createValuer } = require("./valuation");

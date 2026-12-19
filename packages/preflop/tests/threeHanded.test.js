@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { solveThreeHanded } = require("../../preflop/threeHanded");
-const { ValidationError } = require("../errors");
+const { solveThreeHanded } = require("../src/threeHanded");
+const { ValidationError } = require("../src/errors");
 
 const base = (bb, extra = {}) => ({ stacks: [bb * 100, bb * 100, bb * 100], smallBlind: 50, bigBlind: 100, ...extra });
 const fast = { samples: 300000, iterations: 120 };
@@ -40,7 +40,7 @@ test("Invalid three-handed input is rejected", () => {
 });
 
 test("Every terminal outcome, including side pots and ties, conserves chips", () => {
-  const { terminalTable, prepare } = require("../../preflop/threeHanded");
+  const { terminalTable, prepare } = require("../src/threeHanded");
   const config = prepare({ stacks: [2100, 650, 1300], smallBlind: 50, bigBlind: 100, ante: 10 });
   const { table } = terminalTable(config);
   for (let i = 0; i < table.length; i += 3) {
@@ -49,7 +49,7 @@ test("Every terminal outcome, including side pots and ties, conserves chips", ()
 });
 
 test("The precomputed three-handed library covers 3–25 BB and tightens with depth", () => {
-  const library = require("../../data/threeHandedDepth.json");
+  const library = require("../data/threeHandedDepth.json");
   assert.deepEqual(library.depths, Array.from({ length: 23 }, (_, i) => i + 3));
   assert.deepEqual(library.contexts, ["btnPush", "sbPush", "sbCall", "bbCallSb", "bbCallBtn", "bbCallBoth"]);
   for (const { id } of library.antes) {
@@ -63,7 +63,7 @@ test("The precomputed three-handed library covers 3–25 BB and tightens with de
 });
 
 test("A big-blind ante conserves chips and widens the button's shove", () => {
-  const { terminalTable, prepare } = require("../../preflop/threeHanded");
+  const { terminalTable, prepare } = require("../src/threeHanded");
   const config = prepare({ stacks: [2100, 650, 1300], smallBlind: 50, bigBlind: 100, ante: 0, bigBlindAnte: 100 });
   const { table } = terminalTable(config);
   for (let i = 0; i < table.length; i += 3) assert(Math.abs(table[i] + table[i + 1] + table[i + 2] - 4050) < 1e-9);

@@ -35,12 +35,12 @@ function createApp({ practiceProgress, practiceSpots, rangeBook, auth, frontendD
 
   app.get("/api/push-fold/library", (req, res) => {
     res.set("Cache-Control", "public, max-age=3600");
-    res.json({ success: true, library: require("./data/headsUpDepth.json") });
+    res.json({ success: true, library: require("@river-poker-lab/preflop").headsUpLibrary });
   });
 
   app.get("/api/push-fold/library-three", (req, res) => {
     res.set("Cache-Control", "public, max-age=3600");
-    res.json({ success: true, library: require("./data/threeHandedDepth.json") });
+    res.json({ success: true, library: require("@river-poker-lab/preflop").threeHandedLibrary });
   });
 
   app.get("/api/preflop-charts/:id", (req, res) => {

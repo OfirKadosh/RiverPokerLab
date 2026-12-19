@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { PushFoldSolution } from "@river-poker-lab/core";
-import { HandMatrix } from "./HandMatrix";
+import { HandMatrix } from "@river-poker-lab/web-kit";
 
-export { startingHandMatrix } from "./HandMatrix";
+export { startingHandMatrix } from "@river-poker-lab/web-kit";
 
 const { format } = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });

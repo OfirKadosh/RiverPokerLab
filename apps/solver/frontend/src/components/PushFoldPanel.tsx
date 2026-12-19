@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { PushFoldAnalysis, PushFoldRequest, PushFoldSolution } from "@river-poker-lab/core";
 import { apiClient } from "@river-poker-lab/web-kit";
-import { HandMatrix } from "./HandMatrix";
+import { HandMatrix } from "@river-poker-lab/web-kit";
 import { PushFoldSolutionView } from "./PushFoldSolutionView";
 import { LoadingIndicator } from "@river-poker-lab/web-kit";
 
