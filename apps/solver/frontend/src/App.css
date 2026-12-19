@@ -2073,6 +2073,38 @@
   line-height: 1;
   text-decoration: none;
 }
+.tool-menu-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: min(980px, calc(100% - 24px));
+  max-block-size: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #101918;
+  color: inherit;
+}
+.tool-menu-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+html:has(.tool-menu-dialog[open]) { overflow: hidden; }
+.tool-menu-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #101918;
+}
+.tool-menu-header h2 { margin: 0; font-size: 1rem; }
+.tool-menu-dialog .home-menu { padding-top: 0; }
+.tool-menu-dialog .home-tile[aria-current="page"] { border-color: var(--accent); }
 .home-menu { max-width: 980px; margin: 0 auto; padding: 16px 16px 48px; }
 .home-group { margin: 22px 0 10px; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
