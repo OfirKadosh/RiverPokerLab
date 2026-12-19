@@ -2059,10 +2059,47 @@
 
 .inline-note > .primary-button { margin-top: 0.75rem; }
 
-/* Home screen of tool tiles; pages show only a back button. Tiles roll in from the top, in order. */
+/* Solver home and workspace navigation. */
 .home-bar { display: flex; align-items: center; gap: 14px; padding: 8px 16px; }
 .home-bar-title { font-size: 1rem; }
-.home-back { text-decoration: none; padding: 0 14px; display: inline-flex; align-items: center; }
+.tool-menu { position: relative; flex: none; }
+.tool-menu-toggle {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+}
+.tool-menu-toggle span { display: grid; gap: 4px; }
+.tool-menu-toggle i { width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+.tool-menu-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 9px);
+  inset-inline-start: 0;
+  inline-size: min(19rem, calc(100vw - 32px));
+  max-block-size: min(28rem, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 14px 32px rgb(0 0 0 / 35%);
+}
+.tool-menu-panel h2 { margin: 12px 10px 4px; font-size: 0.75rem; color: var(--muted); }
+.tool-menu-panel a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.tool-menu-panel a:hover,
+.tool-menu-panel a:focus-visible,
+.tool-menu-panel a[aria-current="page"] { background: #263a31; }
+.tool-menu-panel a[aria-current="page"] { color: var(--accent); }
 .home-menu { max-width: 980px; margin: 0 auto; padding: 16px 16px 48px; }
 .home-group { margin: 22px 0 10px; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }

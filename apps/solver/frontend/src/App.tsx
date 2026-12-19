@@ -32,6 +32,7 @@ import { RiverJobStatus } from "./components/RiverJobStatus";
 import { createFlopWorkspace, createRiverWorkspace, createTurnWorkspace } from "./lib/riverTree";
 import { PAGES, usePage } from "./lib/navigation";
 import { HomeMenu } from "./components/HomeMenu";
+import { ToolMenu } from "./components/ToolMenu";
 import {
   createIcmWorkspace,
   createTournamentDraft,
@@ -725,10 +726,8 @@ function App() {
         </div>
       </header>
       <nav ref={navigationRef} className="workspace-navigation home-bar" aria-label="Main navigation">
-        {isHome ? <strong className="home-bar-title">Choose a tool</strong> : <>
-          <a className="home-back secondary-button" href="#/home">← Home</a>
-          <strong className="home-bar-title">{pageInfo.label}</strong>
-        </>}
+        {!isHome && <ToolMenu key={page} page={page} />}
+        <strong className="home-bar-title">{isHome ? "Choose a tool" : pageInfo.label}</strong>
       </nav>
       {isHome && <HomeMenu />}
       {riverJob.job && page !== "river" && <RiverJobStatus controller={riverJob} onOpen={()=>navigate("river")} />}
