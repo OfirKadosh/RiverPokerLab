@@ -32,7 +32,6 @@ import { RiverJobStatus } from "./components/RiverJobStatus";
 import { createFlopWorkspace, createRiverWorkspace, createTurnWorkspace } from "./lib/riverTree";
 import { PAGES, usePage } from "./lib/navigation";
 import { HomeMenu } from "./components/HomeMenu";
-import { ToolMenu } from "./components/ToolMenu";
 import {
   createIcmWorkspace,
   createTournamentDraft,
@@ -726,7 +725,11 @@ function App() {
         </div>
       </header>
       <nav ref={navigationRef} className="workspace-navigation home-bar" aria-label="Main navigation">
-        {!isHome && <ToolMenu key={page} page={page} />}
+        {!isHome && (
+          <a className="secondary-button tool-menu-toggle" href="#/home" aria-label="Open tool menu">
+            <span aria-hidden="true">☰</span>
+          </a>
+        )}
         <strong className="home-bar-title">{isHome ? "Choose a tool" : pageInfo.label}</strong>
       </nav>
       {isHome && <HomeMenu />}
