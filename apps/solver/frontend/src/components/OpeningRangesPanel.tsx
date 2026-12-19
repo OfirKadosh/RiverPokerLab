@@ -20,11 +20,17 @@ const BRUSHES = [
   { label: "Fold", value: 0 },
 ];
 
+const STACKS = [100, 50, 40, 30, 25, 20, 15, 12, 10];
+/** Ranges for 100 BB keep their original id; other depths are stored as "<position>-<stack>". */
+const slotFor = (position: string, stack: number) => stack === 100 ? position : `${position}-${stack}`;
+
 export function OpeningRangesPanel() {
   const [book, setBook] = useState<RangeBook>();
   const [error, setError] = useState("");
   const [size, setSize] = useState("6max");
   const [position, setPosition] = useState("btn");
+  const [stack, setStack] = useState(100);
+  const slot = (pos: string) => slotFor(pos, stack);
   const [drafts, setDrafts] = useState<Record<string, RangeHands>>({});
   const [brush, setBrush] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -40,10 +46,10 @@ export function OpeningRangesPanel() {
   }, []);
 
   const table = book?.defaults[size];
-  const key = `${size}/${position}`;
+  const key = `${size}/${slot(position)}`;
   const standard = (sz: string, pos: string) => book?.defaults[sz]?.ranges[pos] ?? {};
-  const stored = (sz: string, pos: string) => book?.custom[sz]?.[pos] ?? standard(sz, pos);
-  const isCustom = (sz: string, pos: string) => book?.custom[sz]?.[pos] !== undefined;
+  const stored = (sz: string, pos: string) => book?.custom[sz]?.[slot(pos)] ?? standard(sz, pos);
+  const isCustom = (sz: string, pos: string) => book?.custom[sz]?.[slot(pos)] !== undefined;
   const working = drafts[key] ?? (book ? stored(size, position) : {});
   const dirty = book ? !same(working, stored(size, position)) : false;
   const values = useMemo(() => HANDS.map((hand) => working[hand] ?? 0), [working]);
@@ -63,8 +69,8 @@ export function OpeningRangesPanel() {
   async function save() {
     setBusy(true); setNotice("");
     try {
-      const { hands } = await apiClient.saveRange(size, position, working);
-      setBook((current) => current && ({ ...current, custom: { ...current.custom, [size]: { ...current.custom[size], [position]: hands } } }));
+      const { hands } = await apiClient.saveRange(size, slot(position), working);
+      setBook((current) => current && ({ ...current, custom: { ...current.custom, [size]: { ...current.custom[size], [slot(position)]: hands } } }));
       discard();
       setNotice("Saved. This range is now yours and will be used in drills.");
     } catch (caught) {
@@ -74,10 +80,10 @@ export function OpeningRangesPanel() {
   async function resetToStandard() {
     setBusy(true); setNotice("");
     try {
-      if (isCustom(size, position)) await apiClient.resetRange(size, position);
+      if (isCustom(size, position)) await apiClient.resetRange(size, slot(position));
       setBook((current) => {
         if (!current) return current;
-        const { [position]: _gone, ...rest } = current.custom[size] ?? {};
+        const { [slot(position)]: _gone, ...rest } = current.custom[size] ?? {};
         return { ...current, custom: { ...current.custom, [size]: rest } };
       });
       discard();
@@ -92,8 +98,8 @@ export function OpeningRangesPanel() {
 
   return (
     <section className="sidebar-section push-fold-panel" aria-label="Opening ranges">
-      <p className="field-help">Raise-first-in ranges for about 100 BB when the action folds to you. The standard ranges are common
-        baselines, not solver output. Paint your own version, save it, and drill it.</p>
+      <p className="field-help">Raise-first-in ranges when the action folds to you, for each stack depth. The standard ranges are 100 BB
+        baselines, not solver output, and are shown at every depth until you paint and save your own version for it. Then drill it.</p>
       <div role="group" aria-label="Mode" className="chip-row">
         <button type="button" aria-pressed={view === "edit"} className="secondary-button" onClick={() => setView("edit")}>Ranges</button>
         <button type="button" aria-pressed={view === "drill"} className="secondary-button" onClick={() => setView("drill")}>Drill</button>
@@ -108,19 +114,25 @@ export function OpeningRangesPanel() {
             {Object.entries(book.defaults).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
           </select></label>
       </div>
+      <div role="group" aria-label="Stack size (big blinds)" className="chip-row">
+        {STACKS.map((bb) => (
+          <button type="button" key={bb} aria-pressed={stack === bb} className="secondary-button"
+            onClick={() => { setStack(bb); setNotice(""); }}>{bb} BB</button>
+        ))}
+      </div>
       <div role="group" aria-label="Position" className="chip-row">
         {table.positions.map(({ id, label }) => (
           <button type="button" key={id} aria-pressed={position === id} className="secondary-button"
             onClick={() => { setPosition(id); setNotice(""); }}>
-            {label}{isCustom(size, id) ? " ★" : ""}{drafts[`${size}/${id}`] && !same(drafts[`${size}/${id}`], stored(size, id)) ? " •" : ""}
+            {label}{isCustom(size, id) ? " ★" : ""}{drafts[`${size}/${slot(id)}`] && !same(drafts[`${size}/${slot(id)}`], stored(size, id)) ? " •" : ""}
           </button>
         ))}
       </div>
-      {view === "drill" ? <Drill book={book} size={size} position={position} drafts={drafts} /> : (
+      {view === "drill" ? <Drill book={book} size={size} position={position} stack={stack} drafts={drafts} /> : (
         <>
           <div className="inline-note">
-            <strong>{table.label} · {positionLabel}: raise {percent(share(working))} of hands</strong>
-            <p>{isCustom(size, position) ? "★ Your saved range" : "Standard range"}
+            <strong>{table.label} · {positionLabel} · {stack} BB: raise {percent(share(working))} of hands</strong>
+            <p>{isCustom(size, position) ? "★ Your saved range" : stack === 100 ? "Standard range" : "Standard 100 BB range (not yet adjusted for this depth)"}
               {diff ? ` · ${diff} hand${diff === 1 ? "" : "s"} differ from standard` : ""}{dirty ? " · unsaved changes" : ""}</p>
           </div>
           <div role="group" aria-label="Brush" className="chip-row">
@@ -163,8 +175,8 @@ function randomHand(): string {
 }
 const T = (rank: string) => rank === "T" ? "10" : rank;
 
-function Drill({ book, size, position, drafts }: {
-  book: RangeBook; size: string; position: string; drafts: Record<string, RangeHands>;
+function Drill({ book, size, position, stack, drafts }: {
+  book: RangeBook; size: string; position: string; stack: number; drafts: Record<string, RangeHands>;
 }) {
   const [source, setSource] = useState<"mine" | "standard">("mine");
   const [scope, setScope] = useState<"position" | "all">("position");
@@ -173,7 +185,7 @@ function Drill({ book, size, position, drafts }: {
   const [score, setScore] = useState({ asked: 0, correct: 0 });
   const table = book.defaults[size];
   const range = (pos: string): RangeHands =>
-    source === "standard" ? table.ranges[pos] : book.custom[size]?.[pos] ?? table.ranges[pos];
+    source === "standard" ? table.ranges[pos] : book.custom[size]?.[slotFor(pos, stack)] ?? table.ranges[pos];
 
   function next() {
     const pool = scope === "all" ? table.positions.map(({ id }) => id) : [position];
@@ -182,14 +194,14 @@ function Drill({ book, size, position, drafts }: {
     setQuestion({ position: pos, hand, cards: dealCards(hand) });
     setAnswer(undefined);
   }
-  useEffect(next, [size, position, scope]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(next, [size, position, stack, scope]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!question) return null;
   const frequency = range(question.position)[question.hand] ?? 0;
   const mixed = frequency > 0 && frequency < 1;
   const correct = answer && (mixed || (answer === "raise") === (frequency === 1));
   const label = table.positions.find(({ id }) => id === question.position)?.label;
-  const unsaved = Object.keys(drafts).some((k) => k.startsWith(`${size}/`));
+  const unsaved = Object.keys(drafts).some((k) => k.startsWith(`${size}/`) && (stack === 100 ? !/-\d+$/.test(k) : k.endsWith(`-${stack}`)));
 
   function respond(choice: "raise" | "fold") {
     if (answer) return;
