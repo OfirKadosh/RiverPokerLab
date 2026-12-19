@@ -41,36 +41,37 @@ function icmEquities(stacks, payouts) {
 }
 
 function prepare(input) {
-  const { stacks, smallBlind, bigBlind, ante = 0, payouts, outsideStacks = [] } = input ?? {};
+  const { stacks, smallBlind, bigBlind, ante = 0, bigBlindAnte = 0, payouts, outsideStacks = [] } = input ?? {};
   const whole = (v, min) => Number.isSafeInteger(v) && v >= min;
   if (!Array.isArray(stacks) || stacks.length !== 2 || !stacks.every((s) => whole(s, 1)))
     throw new ValidationError("Enter two positive whole-chip stacks: small blind (button) then big blind.");
-  if (!whole(smallBlind, 1) || !whole(bigBlind, smallBlind) || !whole(ante, 0))
-    throw new ValidationError("Enter whole-chip blinds (big blind at least the small blind) and a non-negative ante.");
+  if (!whole(smallBlind, 1) || !whole(bigBlind, smallBlind) || !whole(ante, 0) || !whole(bigBlindAnte, 0))
+    throw new ValidationError("Enter whole-chip blinds (big blind at least the small blind) and non-negative antes.");
   if (!Array.isArray(outsideStacks) || !outsideStacks.every((s) => whole(s, 1)) ||
       outsideStacks.length + 2 > LIMITS.maxPlayers)
     throw new ValidationError("Outside stacks must be positive whole chips, nine players in total at most.");
-  if (stacks[0] <= ante + smallBlind || stacks[1] <= ante + bigBlind)
+  if (stacks[0] <= ante + smallBlind || stacks[1] <= ante + bigBlindAnte + bigBlind)
     throw new ValidationError("Each player needs chips behind after posting ante and blind.");
   const chip = payouts === undefined || payouts === null;
   const prizes = chip ? null : payouts;
   if (!chip && (!Array.isArray(prizes) || prizes.length < 1 || prizes.length > 2 + outsideStacks.length ||
       !prizes.every((p) => Number.isFinite(p) && p >= 0) || prizes.reduce((a, b) => a + b, 0) <= 0))
     throw new ValidationError("Payouts must be non-negative numbers, at most one per remaining player, with a positive total.");
-  return { stacks, smallBlind, bigBlind, ante, prizes, outsideStacks };
+  return { stacks, smallBlind, bigBlind, ante, bigBlindAnte, prizes, outsideStacks };
 }
 
 function outcomes(config) {
-  const { stacks: [s1, s2], smallBlind, bigBlind, ante, prizes, outsideStacks } = config;
+  const { stacks: [s1, s2], smallBlind, bigBlind, ante, bigBlindAnte: bba, prizes, outsideStacks } = config;
   const value = prizes
     ? (a, b) => { const e = icmEquities([a, b, ...outsideStacks], prizes); return [e[0], e[1]]; }
     : (a, b) => [a, b];
-  const m = Math.min(s1 - ante, s2 - ante);
+  // The big-blind ante is dead money posted by the big blind alone and awarded to the winner.
+  const m = Math.min(s1 - ante, s2 - ante - bba);
   const prizePool = prizes ? prizes.reduce((x, y) => x + y, 0) : s1 + s2;
   return {
     sbFold: value(s1 - ante - smallBlind, s2 + ante + smallBlind),
-    bbFold: value(s1 + ante + bigBlind, s2 - ante - bigBlind),
-    sbWins: value(s1 + ante + m, s2 - ante - m),
+    bbFold: value(s1 + ante + bigBlind + bba, s2 - ante - bigBlind - bba),
+    sbWins: value(s1 + ante + m + bba, s2 - ante - bba - m),
     bbWins: value(s1 - ante - m, s2 + ante + m),
     prizePool, effective: m + ante,
   };

@@ -54,3 +54,14 @@ test("The precomputed depth library covers 2–30 BB and agrees with the live so
   const live = solveHeadsUp({ stacks: [1000, 1000], smallBlind: 50, bigBlind: 100 }, { iterations: 8000 });
   assert(Math.abs(live.pushPercent - library.entries.none[10].pushPercent) < 0.005);
 });
+
+test("A big-blind ante is dead money posted by the big blind and widens both ranges", () => {
+  const none = solveHeadsUp(chips(10), { iterations: 2000 });
+  const live = solveHeadsUp(chips(10, { bigBlindAnte: 100 }), { iterations: 2000 });
+  // The big blind has paid 100 + 100 before acting, so folding leaves 800; the small blind's fold is unchanged.
+  assert.equal(live.callFoldEv, 800);
+  assert.equal(live.foldEv, 950);
+  assert(live.pushPercent > none.pushPercent + 0.03, `${live.pushPercent} vs ${none.pushPercent}`);
+  assert(live.callPercent > none.callPercent);
+  assert.throws(() => solveHeadsUp(chips(10, { bigBlindAnte: 950 })), /chips behind/);
+});

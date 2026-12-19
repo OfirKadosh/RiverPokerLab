@@ -52,34 +52,36 @@ function rankCode(a, b, c) {
 }
 
 function prepare(input) {
-  const { stacks, smallBlind, bigBlind, ante = 0, payouts, outsideStacks = [] } = input ?? {};
+  const { stacks, smallBlind, bigBlind, ante = 0, bigBlindAnte = 0, payouts, outsideStacks = [] } = input ?? {};
   const whole = (v, min) => Number.isSafeInteger(v) && v >= min;
   if (!Array.isArray(stacks) || stacks.length !== 3 || !stacks.every((s) => whole(s, 1)))
     throw new ValidationError("Enter three positive whole-chip stacks: button, small blind, big blind.");
-  if (!whole(smallBlind, 1) || !whole(bigBlind, smallBlind) || !whole(ante, 0))
-    throw new ValidationError("Enter whole-chip blinds (big blind at least the small blind) and a non-negative ante.");
+  if (!whole(smallBlind, 1) || !whole(bigBlind, smallBlind) || !whole(ante, 0) || !whole(bigBlindAnte, 0))
+    throw new ValidationError("Enter whole-chip blinds (big blind at least the small blind) and non-negative antes.");
   if (!Array.isArray(outsideStacks) || !outsideStacks.every((s) => whole(s, 1)) || outsideStacks.length + 3 > 9)
     throw new ValidationError("Outside stacks must be positive whole chips, nine players in total at most.");
-  if (stacks.some((s) => s <= ante + bigBlind))
+  if (stacks.some((s, i) => s <= ante + bigBlind + (i === 2 ? bigBlindAnte : 0)))
     throw new ValidationError("Each player needs more than the ante and big blind.");
   const chip = payouts === undefined || payouts === null;
   if (!chip && (!Array.isArray(payouts) || payouts.length < 1 || payouts.length > 3 + outsideStacks.length ||
       !payouts.every((p) => Number.isFinite(p) && p >= 0) || payouts.reduce((a, b) => a + b, 0) <= 0))
     throw new ValidationError("Payouts must be non-negative numbers, at most one per remaining player, with a positive total.");
-  return { stacks, smallBlind, bigBlind, ante, prizes: chip ? null : payouts, outsideStacks };
+  return { stacks, smallBlind, bigBlind, ante, bigBlindAnte, prizes: chip ? null : payouts, outsideStacks };
 }
 
 // Terminal table: utilities[(terminal*27 + code)*3 + seat].
 function terminalTable(config) {
-  const { stacks, smallBlind: sb, bigBlind: bb, ante, prizes, outsideStacks } = config;
+  const { stacks, smallBlind: sb, bigBlind: bb, ante, bigBlindAnte, prizes, outsideStacks } = config;
+  // The big blind's dead ante is part of whatever the big blind has committed before acting.
+  const blind = bb + bigBlindAnte;
   const a = stacks.map((s) => s - ante);
   const defs = [
-    { c: [0, sb, bb], live: [2] },          // 0 button & SB fold
-    { c: [0, a[1], bb], live: [1] },        // 1 SB shoves, BB folds
+    { c: [0, sb, blind], live: [2] },          // 0 button & SB fold
+    { c: [0, a[1], blind], live: [1] },        // 1 SB shoves, BB folds
     { c: [0, a[1], a[2]], live: [1, 2] },   // 2 SB shoves, BB calls
-    { c: [a[0], sb, bb], live: [0] },       // 3 button shoves, both fold
+    { c: [a[0], sb, blind], live: [0] },       // 3 button shoves, both fold
     { c: [a[0], sb, a[2]], live: [0, 2] },  // 4 button shoves, SB folds, BB calls
-    { c: [a[0], a[1], bb], live: [0, 1] },  // 5 button shoves, SB calls, BB folds
+    { c: [a[0], a[1], blind], live: [0, 1] },  // 5 button shoves, SB calls, BB folds
     { c: [a[0], a[1], a[2]], live: [0, 1, 2] }, // 6 everyone all-in
   ];
   const value = prizes

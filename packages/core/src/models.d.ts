@@ -282,6 +282,8 @@ export interface HeadsUpNashRequest {
   /** [small blind / button, big blind] stacks in whole chips. */
   stacks: [number, number];
   smallBlind: number; bigBlind: number; ante?: number;
+  /** Live-tournament big-blind ante: dead chips posted by the big blind alone, on top of the blind. */
+  bigBlindAnte?: number;
   /** Omit for chip EV. Provide prizes for ICM, plus other tables' stacks in outsideStacks. */
   payouts?: number[]; outsideStacks?: number[];
   iterations?: number;
@@ -297,7 +299,7 @@ export interface HeadsUpNashSolution {
 export interface ThreeHandedRequest {
   /** [button, small blind, big blind] stacks in whole chips. */
   stacks: [number, number, number];
-  smallBlind: number; bigBlind: number; ante?: number;
+  smallBlind: number; bigBlind: number; ante?: number; bigBlindAnte?: number;
   payouts?: number[]; outsideStacks?: number[];
   samples?: number; iterations?: number;
 }
@@ -315,12 +317,12 @@ export interface RangeBook {
 }
 export interface ThreeHandedLibrary {
   version: string; bigBlind: number; smallBlind: number; samples: number; iterations: number;
-  hands: string[]; contexts: string[]; depths: number[]; antes: { id: string; ante: number }[];
+  hands: string[]; contexts: string[]; depths: number[]; antes: { id: string; ante: number; bigBlindAnte: number }[];
   entries: Record<string, Record<string, { percent: number[]; frequencies: (number | null)[][]; exploitability: number }>>;
 }
 export interface HeadsUpLibrary {
   version: string; bigBlind: number; smallBlind: number; hands: string[];
-  depths: number[]; antes: { id: string; ante: number }[];
+  depths: number[]; antes: { id: string; ante: number; bigBlindAnte: number }[];
   entries: Record<string, Record<string, { push: number[]; call: (number | null)[]; pushPercent: number; callPercent: number }>>;
 }
 export interface PushFoldSolution {
