@@ -100,3 +100,10 @@ test("Every standard range survives a round trip through the text notation", () 
   }
   assert.equal(formatRangeNotation(defaults["6max"].ranges.btn).split(", ")[0], "22+");
 });
+
+test("Ranges can be kept per stack depth and unknown depths are refused", () => {
+  const { locate } = require("../../ranges/book");
+  for (const slot of ["btn", "btn-25", "hj-10"]) assert.doesNotThrow(() => locate("6max", slot), slot);
+  assert.doesNotThrow(() => locate("9max", "utg1-10"));
+  for (const slot of ["btn-100", "btn-7", "btn-250", "btn-", "xx-25", "hj-1x"]) assert.throws(() => locate("6max", slot), RangeError, slot);
+});

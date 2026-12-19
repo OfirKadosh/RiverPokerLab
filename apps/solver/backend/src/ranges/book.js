@@ -8,9 +8,16 @@ class RangeError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
-function locate(size, position) {
+// Ranges are kept per effective stack. 100 BB uses the bare position id; other depths append "-<stack>".
+const STACKS = [100, 50, 40, 30, 25, 20, 15, 12, 10];
+
+function locate(size, slot) {
   if (!Object.hasOwn(defaults, size)) throw new RangeError(400, "Unknown table size.");
-  if (!defaults[size].positions.some(({ id }) => id === position)) throw new RangeError(400, "Unknown position.");
+  const match = /^([a-z0-9]+?)(?:-(\d{2,3}))?$/.exec(String(slot));
+  const stack = match?.[2] === undefined ? 100 : Number(match[2]);
+  if (!match || !STACKS.includes(stack) || (match[2] !== undefined && stack === 100))
+    throw new RangeError(400, "Unknown stack size.");
+  if (!defaults[size].positions.some(({ id }) => id === match[1])) throw new RangeError(400, "Unknown position.");
 }
 
 // Frequencies are multiples of 5%; zero entries are dropped so a fold-everything range is stored as {}.
@@ -60,4 +67,4 @@ function mongoRangeBook({ model = require("../models/RangeAccount") } = {}) {
   };
 }
 
-module.exports = { RangeError, locate, cleanHands, memoryRangeBook, mongoRangeBook };
+module.exports = { STACKS, RangeError, locate, cleanHands, memoryRangeBook, mongoRangeBook };
