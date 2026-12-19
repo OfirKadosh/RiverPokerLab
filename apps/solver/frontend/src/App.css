@@ -2087,11 +2087,11 @@
   background: transparent;
   color: inherit;
 }
-.tool-menu-dialog::backdrop { background: rgb(0 0 0 / 24%); }
-.tool-menu-dialog[open]::backdrop { animation: tool-menu-dim 800ms ease-out both; }
-@keyframes tool-menu-dim {
-  from { background: transparent; }
-  to { background: rgb(0 0 0 / 24%); }
+.tool-menu-dialog::backdrop { background: #101918; }
+.tool-menu-dialog[open]::backdrop { animation: tool-menu-cover 800ms ease-in-out both; }
+@keyframes tool-menu-cover {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 html:has(.tool-menu-dialog[open]) { overflow: hidden; }
 .tool-menu-header {
