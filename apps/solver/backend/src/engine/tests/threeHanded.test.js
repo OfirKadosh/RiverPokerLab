@@ -61,3 +61,14 @@ test("The precomputed three-handed library covers 3–25 BB and tightens with de
     assert(entry.exploitability < 0.01, `exploitability ${entry.exploitability}`);
   }
 });
+
+test("A big-blind ante conserves chips and widens the button's shove", () => {
+  const { terminalTable, prepare } = require("../../preflop/threeHanded");
+  const config = prepare({ stacks: [2100, 650, 1300], smallBlind: 50, bigBlind: 100, ante: 0, bigBlindAnte: 100 });
+  const { table } = terminalTable(config);
+  for (let i = 0; i < table.length; i += 3) assert(Math.abs(table[i] + table[i + 1] + table[i + 2] - 4050) < 1e-9);
+  const without = solveThreeHanded(base(10), fast);
+  const live = solveThreeHanded(base(10, { bigBlindAnte: 100 }), fast);
+  assert(pct(live, "btnPush") > pct(without, "btnPush"));
+  assert.throws(() => solveThreeHanded(base(10, { bigBlindAnte: 900 }), fast), /more than the ante/);
+});

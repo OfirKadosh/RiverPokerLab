@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ThreeHandedLibrary, ThreeHandedSolution } from "@river-poker-lab/core";
 import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
+import { ANTE_MODES, anteFields, anteLabel } from "./anteLabels";
+import type { AnteMode } from "./anteLabels";
 import { NashMatrix } from "./NashMatrix";
 
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
@@ -44,7 +46,7 @@ export function ThreeHandedLibraryView() {
             onChange={(e) => setDepth(Number(e.target.value))} /></label>
         <label className="field-label">Ante
           <select value={ante} onChange={(e) => setAnte(e.target.value)}>
-            {library.antes.map(({ id, ante: chips }) => <option key={id} value={id}>{chips ? `${chips / library.bigBlind} BB per player` : "No ante"}</option>)}
+            {library.antes.filter(({ id }) => library.entries[id]).map((option) => <option key={option.id} value={option.id}>{anteLabel(option, library.bigBlind)}</option>)}
           </select></label>
       </div>
       {entry && (
@@ -72,6 +74,7 @@ export function ThreeHandedPanel() {
   const [smallBlind, setSmallBlind] = useState("50");
   const [bigBlind, setBigBlind] = useState("100");
   const [ante, setAnte] = useState("0");
+  const [anteMode, setAnteMode] = useState<AnteMode>("none");
   const [payouts, setPayouts] = useState("");
   const [outside, setOutside] = useState("");
   const [solution, setSolution] = useState<ThreeHandedSolution>();
@@ -91,7 +94,7 @@ export function ThreeHandedPanel() {
       const prizes = list(payouts);
       const { analysis } = await apiClient.solveThreeHanded({
         stacks: [Number(stacks[0]), Number(stacks[1]), Number(stacks[2])],
-        smallBlind: Number(smallBlind), bigBlind: Number(bigBlind), ante: Number(ante),
+        smallBlind: Number(smallBlind), bigBlind: Number(bigBlind), ...anteFields(anteMode, Number(ante)),
         ...(prizes.length ? { payouts: prizes, outsideStacks: list(outside) } : {}),
       }, { signal: next.signal });
       if (!next.signal.aborted) setSolution(analysis);
@@ -118,7 +121,16 @@ export function ThreeHandedPanel() {
           <label className="field-label">Big blind stack<input inputMode="numeric" value={stacks[2]} onChange={(e) => setStack(2, e.target.value)} /></label>
           <label className="field-label">Small blind<input inputMode="numeric" value={smallBlind} onChange={(e) => setSmallBlind(e.target.value)} /></label>
           <label className="field-label">Big blind<input inputMode="numeric" value={bigBlind} onChange={(e) => setBigBlind(e.target.value)} /></label>
-          <label className="field-label">Ante per player<input inputMode="numeric" value={ante} onChange={(e) => setAnte(e.target.value)} /></label>
+          <label className="field-label">Ante type
+            <select value={anteMode} onChange={(e) => {
+              const mode = e.target.value as AnteMode;
+              setAnteMode(mode);
+              if (mode === "bb") setAnte(bigBlind);
+            }}>
+              {ANTE_MODES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+          {anteMode !== "none" && <label className="field-label">{anteMode === "bb" ? "Big blind ante (chips)" : "Ante per player (chips)"}
+            <input inputMode="numeric" value={ante} onChange={(e) => setAnte(e.target.value)} /></label>}
           <label className="field-label">Remaining prizes (optional)<input value={payouts} placeholder="e.g. 50, 30" onChange={(e) => setPayouts(e.target.value)} /></label>
           <label className="field-label">Other tables’ stacks<input value={outside} placeholder="e.g. 1500, 700" onChange={(e) => setOutside(e.target.value)} /></label>
         </div>

@@ -6,13 +6,19 @@ const { resolve } = require("node:path");
 
 const BB = 100, SB = 50;
 const SAMPLES = Number(process.env.SAMPLES ?? 3000000), ITERATIONS = Number(process.env.ITERATIONS ?? 500);
-const antes = [{ id: "none", ante: 0 }, { id: "eighth", ante: 12 }];
+// "bb" is the live-tournament big-blind ante: the big blind alone posts one extra big blind.
+const antes = [{ id: "none", ante: 0, bigBlindAnte: 0 }, { id: "eighth", ante: 12, bigBlindAnte: 0 }, { id: "bb", ante: 0, bigBlindAnte: BB }];
+// ONLY=bb recomputes just those ante types and keeps the rest of the existing file.
+const only = process.env.ONLY ? process.env.ONLY.split(",") : antes.map(({ id }) => id);
+const existing = (() => { try { return require("../src/data/threeHandedDepth.json"); } catch { return null; } })();
 const depths = Array.from({ length: 23 }, (_, i) => i + 3);
 
 if (isMainThread) {
-  const jobs = antes.flatMap(({ id, ante }) => depths.map((depth) => ({ id, ante, depth })));
-  const out = { version: "three-handed-depth-v1", bigBlind: BB, smallBlind: SB, samples: SAMPLES, iterations: ITERATIONS,
-    depths, antes, hands: null, contexts: null, entries: { none: {}, eighth: {} } };
+  const jobs = antes.filter(({ id }) => only.includes(id) || !existing?.entries[id])
+    .flatMap(({ id, ante, bigBlindAnte }) => depths.map((depth) => ({ id, ante, bigBlindAnte, depth })));
+  const out = { version: "three-handed-depth-v2", bigBlind: BB, smallBlind: SB, samples: SAMPLES, iterations: ITERATIONS,
+    depths, antes, hands: existing?.hands ?? null, contexts: existing?.contexts ?? null,
+    entries: Object.fromEntries(antes.map(({ id }) => [id, only.includes(id) ? {} : existing?.entries[id] ?? {}])) };
   let next = 0, done = 0;
   for (let t = 0; t < 4; t++) {
     const worker = new Worker(__filename);
@@ -33,7 +39,7 @@ if (isMainThread) {
 } else {
   const { solveThreeHanded } = require("../src/preflop/threeHanded");
   parentPort.on("message", (job) => {
-    const result = solveThreeHanded({ stacks: [job.depth * BB, job.depth * BB, job.depth * BB], smallBlind: SB, bigBlind: BB, ante: job.ante },
+    const result = solveThreeHanded({ stacks: [job.depth * BB, job.depth * BB, job.depth * BB], smallBlind: SB, bigBlind: BB, ante: job.ante, bigBlindAnte: job.bigBlindAnte },
       { samples: SAMPLES, iterations: ITERATIONS });
     parentPort.postMessage({ job, result });
   });
