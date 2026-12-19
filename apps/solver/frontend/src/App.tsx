@@ -47,6 +47,7 @@ const RangesWorkspace = lazy(() =>
 );
 const MultiwayPanel = lazy(() => import("./components/MultiwayPanel").then(({ MultiwayPanel }) => ({ default: MultiwayPanel })));
 const PreflopChartsPanel = lazy(() => import("./components/PreflopChartsPanel").then(({ PreflopChartsPanel }) => ({ default: PreflopChartsPanel })));
+const OpeningRangesPanel = lazy(() => import("./components/OpeningRangesPanel").then(({ OpeningRangesPanel }) => ({ default: OpeningRangesPanel })));
 const HeadsUpNashPanel = lazy(() => import("./components/HeadsUpNashPanel").then(({ HeadsUpNashPanel }) => ({ default: HeadsUpNashPanel })));
 const PushFoldPanel = lazy(() => import("./components/PushFoldPanel").then(({ PushFoldPanel }) => ({ default: PushFoldPanel })));
 const IcmPanel = lazy(() =>
@@ -1331,6 +1332,7 @@ function App() {
             )}
             {page === "multiway" && <MultiwayPanel />}
             {page === "preflop-charts" && <PreflopChartsPanel />}
+            {page === "opening-ranges" && <OpeningRangesPanel />}
             {page === "nash" && <HeadsUpNashPanel />}
             {page === "push-fold" && <PushFoldPanel />}
             {page === "icm" && (

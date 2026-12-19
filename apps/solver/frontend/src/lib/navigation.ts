@@ -26,6 +26,7 @@ export const PAGES = [
     description: "Explore equity, pot payouts and Fold versus Call.",
   },
   { id: "multiway", label: "Multiway", description: "Compare postflop actions for three to six Hold’em players under fixed responses." },
+  { id: "opening-ranges", label: "Opening ranges", description: "Standard raise-first-in ranges by position. Edit, save and drill your own." },
   { id: "preflop-charts", label: "Preflop charts", description: "Browse precomputed short-stack push/fold ranges for cash and tournaments." },
   { id: "nash", label: "Push/Fold Nash", description: "Exact heads-up push/fold equilibrium with chip EV or ICM prizes." },
   { id: "push-fold", label: "Push/Fold ICM", description: "Compare preflop all-in decisions under fixed opponent ranges." },

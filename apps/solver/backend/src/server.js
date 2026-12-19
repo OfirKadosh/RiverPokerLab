@@ -5,6 +5,7 @@ const {capabilities}=require("./capabilities");
 const { preflopCatalog, getPreflopChart } = require("./preflopCatalog");
 const Spot = require("./models/Spot");
 const { practiceRoutes } = require("./practice/routes");
+const { rangeBookRoutes } = require("./ranges/routes");
 const {
   ValidationError,
   validateCalculateInput,
@@ -21,8 +22,9 @@ const { validateTournament } = require("./engine/tournament");
 const { createBaseApp, startServer, frontendDirectory } = require("@river-poker-lab/platform");
 const { computeForRequest, ComputeError, pool } = require("./compute/pool");
 const { SolverJobs, JobError } = require("./compute/solverJobs");
-function createApp({ practiceProgress, practiceSpots, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
+function createApp({ practiceProgress, practiceSpots, rangeBook, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
   return createBaseApp({ auth, frontendDir, databaseReady, routes(app, { auth }) {
+  app.use("/api/range-book", rangeBookRoutes(rangeBook));
   app.use("/api/practice", practiceRoutes(compute, practiceProgress, undefined, practiceSpots));
 
   app.get("/api/capabilities",(req,res)=>res.json({success:true,capabilities:capabilities(auth.preview===true)}));

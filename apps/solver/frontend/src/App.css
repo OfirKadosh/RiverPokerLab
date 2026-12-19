@@ -2063,3 +2063,9 @@
 .push-fold-solved-matrix button { display: grid; place-content: center; min-height: 38px; }
 .push-fold-solved-matrix button span + span { font-variant-numeric: tabular-nums; }
 .push-fold-solved-matrix button.unsampled { color: var(--muted); }
+
+/* Compact rows of toggle buttons (positions, brushes, actions). */
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+.chip-row > button { width: auto; flex: 0 0 auto; padding-inline: 1rem; }
+.chip-row > button[aria-pressed="true"] { background: rgba(127, 203, 90, 0.22); border-color: #7fcb5a; color: #e9f4df; }
+.inline-note > .primary-button { margin-top: 0.75rem; }
