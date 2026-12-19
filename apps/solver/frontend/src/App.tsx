@@ -30,7 +30,8 @@ import "./App.css";
 import { useRiverJob } from "./hooks/useRiverJob";
 import { RiverJobStatus } from "./components/RiverJobStatus";
 import { createFlopWorkspace, createRiverWorkspace, createTurnWorkspace } from "./lib/riverTree";
-import { NAV_PAGES, PAGES, usePage } from "./lib/navigation";
+import { PAGES, usePage } from "./lib/navigation";
+import { HomeMenu } from "./components/HomeMenu";
 import {
   createIcmWorkspace,
   createTournamentDraft,
@@ -99,6 +100,7 @@ function App() {
   }, [page]);
   const pageInfo = PAGES.find((item) => item.id === page)!;
   const isQuick = page === "quick";
+  const isHome = page === "home";
   const hasTable = ["spot", "hand", "analysis"].includes(page);
   const [riverIcm,setRiverIcm]=useState(createTournamentWorkspace);
   const [flopIcm,setFlopIcm]=useState(createTournamentWorkspace);
@@ -707,7 +709,7 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#/spot" aria-label="River Solver home">
+        <a className="brand" href="#/home" aria-label="River Solver home">
           <span className="brand-mark">♠</span>
           <span>
             RIVER<small>SOLVER</small>
@@ -722,20 +724,18 @@ function App() {
           <span className="build-badge">BETA</span>
         </div>
       </header>
-      <nav ref={navigationRef} className="workspace-navigation" aria-label="Main navigation">
-        <div className="main-navigation workspace-tools" role="group" aria-label="Solver tools">
-          {NAV_PAGES.map((item) => (
-            <a key={item.id} href={`#/${item.id}`} aria-current={page === item.id ? "page" : undefined}>
-              {item.label}
-            </a>
-          ))}
-        </div>
+      <nav ref={navigationRef} className="workspace-navigation home-bar" aria-label="Main navigation">
+        {isHome ? <strong className="home-bar-title">Choose a tool</strong> : <>
+          <a className="home-back secondary-button" href="#/home">← Home</a>
+          <strong className="home-bar-title">{pageInfo.label}</strong>
+        </>}
       </nav>
+      {isHome && <HomeMenu />}
       {riverJob.job && page !== "river" && <RiverJobStatus controller={riverJob} onOpen={()=>navigate("river")} />}
       {flopJob.job && page !== "flop" && <RiverJobStatus kind="flop" controller={flopJob} onOpen={()=>navigate("flop")} />}
       {turnJob.job && page !== "turn" && <RiverJobStatus kind="turn" controller={turnJob} onOpen={()=>navigate("turn")} />}
       <QuickEquity active={isQuick} api={API} onOpenAdvanced={openQuickHand} />
-      {!isQuick && <main
+      {!isQuick && !isHome && <main
         id="main-content"
         tabIndex={-1}
         className={`workspace ${hasTable ? "" : "standalone-workspace"}`}
