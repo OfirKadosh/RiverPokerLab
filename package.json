@@ -21,6 +21,8 @@
     "dev:bankroll:web": "npm --workspace @river-poker-lab/bankroll-frontend run dev",
     "dev:home-cash": "npm --workspace @river-poker-lab/home-cash-backend run dev",
     "dev:home-cash:web": "npm --workspace @river-poker-lab/home-cash-frontend run dev",
+    "dev:calculator": "npm --workspace @river-poker-lab/calculator-frontend run dev",
+    "waitlist:export": "npm --workspace @river-poker-lab/solver-backend run waitlist:export",
     "preview:solver": "npm --workspace @river-poker-lab/solver-frontend run preview:dev",
     "preview:bankroll": "npm --workspace @river-poker-lab/bankroll-frontend run preview:dev",
     "preview:home-cash": "npm --workspace @river-poker-lab/home-cash-frontend run preview:dev",
