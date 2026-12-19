@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 export const PAGES = [
+  { id: "home", label: "Home", description: "Choose a tool." },
   {
     id: "quick",
     label: "Quick Equity",
@@ -59,11 +60,11 @@ export const PAGES = [
 ] as const;
 export type Page = (typeof PAGES)[number]["id"];
 /** Pages shown in the navigation bar, in order; account and admin are reached from the top bar. */
-export const NAV_PAGES = PAGES.filter((page) => page.id !== "account" && page.id !== "admin");
+export const NAV_PAGES = PAGES.filter((page) => page.id !== "account" && page.id !== "admin" && page.id !== "home");
 
 function currentPage(): Page {
   const value = window.location.hash.replace(/^#\/?/, "");
-  return PAGES.some((page) => page.id === value) ? (value as Page) : "spot";
+  return PAGES.some((page) => page.id === value) ? (value as Page) : "home";
 }
 export function usePage() {
   const [page, setPage] = useState<Page>(currentPage);
@@ -83,3 +84,11 @@ export function usePage() {
   }
   return { page, navigate };
 }
+
+/** Home screen groups: every navigable page appears in exactly one group. */
+export const HOME_GROUPS: { title: string; pages: Page[] }[] = [
+  { title: "Ranges & study", pages: ["opening-ranges", "preflop-charts", "ranges", "practice"] },
+  { title: "Push/fold & ICM", pages: ["nash", "push-fold", "icm", "tournament"] },
+  { title: "Solvers", pages: ["flop", "turn", "river", "multiway"] },
+  { title: "Hand tools", pages: ["quick", "spot", "hand", "analysis", "history"] },
+];

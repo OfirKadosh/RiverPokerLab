@@ -2058,3 +2058,22 @@
 
 
 .inline-note > .primary-button { margin-top: 0.75rem; }
+
+/* Home screen of tool tiles; pages show only a back button. Tiles roll in from the top, in order. */
+.home-bar { display: flex; align-items: center; gap: 14px; padding: 8px 16px; }
+.home-bar-title { font-size: 1rem; }
+.home-back { text-decoration: none; padding: 0 14px; display: inline-flex; align-items: center; }
+.home-menu { max-width: 980px; margin: 0 auto; padding: 16px 16px 48px; }
+.home-group { margin: 22px 0 10px; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+.home-tile { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); color: #e6eeeb; text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+.home-tile:hover, .home-tile:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+.home-tile span { color: var(--muted); font-size: 0.8rem; }
+@media (max-width: 520px) { .home-tile { padding: 12px; } .home-tile span { display: none; } }
+.home-tile, .home-group { animation: home-roll 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes home-roll {
+  from { opacity: 0; transform: translateY(-28px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .home-tile, .home-group { animation: none; } }
