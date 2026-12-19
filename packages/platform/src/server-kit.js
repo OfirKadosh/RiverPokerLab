@@ -9,6 +9,7 @@ const { serveFrontend } = require("./hosting");
 
 function createBaseApp({
   routes = () => {},
+  publicRoutes = () => {},
   auth = createAuth(),
   frontendDir = null,
   databaseReady = () => mongoose.connection.readyState === 1,
@@ -37,6 +38,7 @@ function createBaseApp({
   });
   app.use(express.json({ limit: "2mb" }));
   app.use("/api/auth", auth.router);
+  publicRoutes(app);
   app.use("/api", auth.middleware);
   routes(app, { auth });
   serveFrontend(app, frontendDir);

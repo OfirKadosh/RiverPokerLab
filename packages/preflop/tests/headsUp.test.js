@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { solveHeadsUp, icmEquities } = require("../../preflop/headsUp");
-const { ValidationError } = require("../errors");
+const { solveHeadsUp, icmEquities } = require("../src/headsUp");
+const { ValidationError } = require("../src/errors");
 
 const chips = (bb, extra = {}) => ({ stacks: [bb * 100, bb * 100], smallBlind: 50, bigBlind: 100, ...extra });
 const at = (solution, hand, side) => solution[side][solution.hands.indexOf(hand)];
@@ -44,7 +44,7 @@ test("Invalid heads-up input is rejected", () => {
 });
 
 test("The precomputed depth library covers 2–30 BB and agrees with the live solver", () => {
-  const library = require("../../data/headsUpDepth.json");
+  const library = require("../data/headsUpDepth.json");
   assert.deepEqual(library.depths, Array.from({ length: 29 }, (_, i) => i + 2));
   for (const { id } of library.antes) {
     const p = (depth) => library.entries[id][depth].pushPercent;
@@ -64,4 +64,44 @@ test("A big-blind ante is dead money posted by the big blind and widens both ran
   assert(live.pushPercent > none.pushPercent + 0.03, `${live.pushPercent} vs ${none.pushPercent}`);
   assert(live.callPercent > none.callPercent);
   assert.throws(() => solveHeadsUp(chips(10, { bigBlindAnte: 950 })), /chips behind/);
+});
+
+test("Busted players take the lowest prizes rather than nothing", () => {
+  const heads = icmEquities([1500, 0], [65, 35]);
+  assert.deepEqual(Array.from(heads), [65, 35]);
+  const three = icmEquities([900, 600, 0], [50, 30, 20]);
+  assert(Math.abs(three[2] - 20) < 1e-9 && Math.abs(three[0] + three[1] - 80) < 1e-9);
+  const both = icmEquities([1000, 0, 0], [50, 30, 20]);
+  assert.deepEqual(Array.from(both), [50, 25, 25]);
+});
+
+test("Knockout bounties are paid to the players who win the eliminated seat's chips", () => {
+  const { createValuer, prepareBounties } = require("../src/valuation");
+  const bounty = prepareBounties({ bounties: [30, 40], bountyCashShare: 0.5, payouts: [100, 0] }, 2);
+  const value = createValuer({ stacks: [1000, 1000], prizes: [100, 0], outsideStacks: [], bounty });
+  // Seat 0 wins everything: 100 of prize, 20 in cash now and the 50 still in play, i.e. all 70 of bounty money.
+  const winner = value([2000, 0], [[1000, 1000], [0, 0]]);
+  assert(Math.abs(winner[0] - 170) < 1e-9 && Math.abs(winner[1]) < 1e-9);
+  // Nobody busted: bounty money is shared by chip share, so even stacks split the pool.
+  const even = value([1000, 1000], [[0, 0], [0, 0]]);
+  assert(Math.abs(even[0] - (50 + 35)) < 1e-9);
+});
+
+test("Bounties widen calling ranges and need prizes, one value per player", () => {
+  const field = { payouts: [50, 30, 20], outsideStacks: [1500, 1500] };
+  const plain = solveHeadsUp(chips(10, field), { iterations: 2000 });
+  const pko = solveHeadsUp(chips(10, { ...field, bounties: [50, 50, 50, 50] }), { iterations: 2000 });
+  assert(pko.callPercent > plain.callPercent + 0.03, `${pko.callPercent} vs ${plain.callPercent}`);
+  // A big blind that calls more often makes shoving less attractive, so the shoving range does not simply widen.
+  assert(pko.pushPercent !== plain.pushPercent);
+  const knockout = solveHeadsUp(chips(10, { ...field, bounties: [50, 50, 50, 50], bountyCashShare: 1 }), { iterations: 2000 });
+  assert(knockout.callPercent > pko.callPercent);
+  // With only two players left the winner collects all bounty money anyway, so bounties change nothing.
+  const heads = solveHeadsUp(chips(10, { payouts: [100] }), { iterations: 1000 });
+  const headsPko = solveHeadsUp(chips(10, { payouts: [100], bounties: [50, 50] }), { iterations: 1000 });
+  assert(Math.abs(heads.callPercent - headsPko.callPercent) < 1e-9);
+  assert.throws(() => solveHeadsUp(chips(10, { bounties: [50, 50] })), /prize pool/);
+  assert.throws(() => solveHeadsUp(chips(10, { payouts: [100], bounties: [50] })), /one bounty per player/);
+  assert.throws(() => solveHeadsUp(chips(10, { payouts: [100], bounties: [50, -1] })), ValidationError);
+  assert.throws(() => solveHeadsUp(chips(10, { payouts: [100], bounties: [50, 50], bountyCashShare: 2 })), /between 0 and 1/);
 });

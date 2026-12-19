@@ -71,3 +71,7 @@ export class RiverJobClient {
  invalidate(key:string):void;
  dispose():void;
 }
+
+/** Range text such as "22+, A2s+, KTs+, A5s@50%" <-> { hand class: raise frequency in 5% steps }. Throws ContractError on bad text. */
+export function parseRangeNotation(text:string):Record<string,number>;
+export function formatRangeNotation(hands:Record<string,number>):string;

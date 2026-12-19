@@ -90,3 +90,13 @@ test("Each account keeps its own ranges through the API and reset restores the s
   assert.equal((await call("/range-book/6max/btn", { method: "DELETE", cookie: alice, body: {} })).status, 200);
   assert.deepEqual((await call("/range-book", { cookie: alice })).data.custom, { "6max": {} });
 });
+
+test("Every standard range survives a round trip through the text notation", () => {
+  const { parseRangeNotation, formatRangeNotation } = require("@river-poker-lab/core");
+  for (const table of Object.values(defaults)) {
+    for (const [id, range] of Object.entries(table.ranges)) {
+      assert.deepEqual(parseRangeNotation(formatRangeNotation(range)), range, id);
+    }
+  }
+  assert.equal(formatRangeNotation(defaults["6max"].ranges.btn).split(", ")[0], "22+");
+});

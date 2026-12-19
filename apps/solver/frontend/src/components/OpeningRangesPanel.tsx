@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatRangeNotation, parseRangeNotation } from "@river-poker-lab/core";
 import type { RangeBook, RangeHands } from "@river-poker-lab/core";
 import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
-import { NashMatrix } from "./NashMatrix";
+import { NashMatrix } from "@river-poker-lab/web-kit";
 import { startingHandMatrix } from "./PushFoldSolutionView";
 
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
@@ -137,6 +138,7 @@ export function OpeningRangesPanel() {
             <button type="button" className="secondary-button" disabled={busy || !Object.keys(working).length} onClick={() => edit({})}>Clear</button>
           </div>
           {notice && <p role="status" className="field-help">{notice}</p>}
+          <RangeText hands={working} onApply={edit} />
         </>
       )}
     </section>
@@ -233,6 +235,48 @@ function Drill({ book, size, position, drafts }: {
         </div>
       )}
       <p className="field-help">Score {score.correct} / {score.asked}{score.asked ? ` · ${Math.round(100 * score.correct / score.asked)}%` : ""}</p>
+    </section>
+  );
+}
+
+/** The current range as text, for copying out; edit or paste text and apply it to fill the matrix. */
+function RangeText({ hands, onApply }: { hands: RangeHands; onApply: (next: RangeHands) => void }) {
+  const formatted = useMemo(() => formatRangeNotation(hands), [hands]);
+  const [text, setText] = useState(formatted);
+  const [typed, setTyped] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => { if (!typed) setText(formatted); }, [formatted, typed]);
+
+  function apply() {
+    try {
+      onApply(parseRangeNotation(text));
+      setTyped(false);
+      setMessage("Applied to the matrix. Save to keep it.");
+    } catch (caught) {
+      setMessage((caught as Error).message);
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(typed ? text : formatted);
+      setMessage("Copied.");
+    } catch {
+      setMessage("Copy is unavailable here. Select the text and copy it.");
+    }
+  }
+  return (
+    <section aria-label="Range text">
+      <label className="field-label">Import / export as text
+        <textarea rows={3} value={text} spellCheck={false} placeholder="e.g. 22+, A2s+, KTs+, ATo+, A5s@50%"
+          onChange={(event) => { setText(event.target.value); setTyped(true); setMessage(""); }} />
+      </label>
+      <p className="field-help">Write frequencies as @50%. Everything not listed folds. Importing replaces the matrix.</p>
+      <div className="chip-row">
+        <button type="button" className="secondary-button" onClick={copy}>Copy</button>
+        <button type="button" className="primary-button" disabled={!typed} onClick={apply}>Apply to matrix</button>
+        <button type="button" className="secondary-button" disabled={!typed} onClick={() => { setTyped(false); setMessage(""); }}>Discard</button>
+      </div>
+      {message && <p role="status" className="field-help">{message}</p>}
     </section>
   );
 }

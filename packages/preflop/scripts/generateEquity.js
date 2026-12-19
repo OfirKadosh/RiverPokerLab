@@ -4,8 +4,8 @@
 const { Worker, isMainThread, parentPort, workerData } = require("node:worker_threads");
 const { writeFileSync } = require("node:fs");
 const { resolve } = require("node:path");
-const { HAND_CLASSES } = require("../src/engine/pushFold");
-const { evaluate7 } = require("../src/preflop/fastEval");
+const { HAND_CLASSES } = require("../src/hands");
+const { evaluate7 } = require("../src/fastEval");
 
 const BOARDS = Number(process.env.BOARDS ?? 3000);
 const THREADS = 4;
@@ -65,7 +65,7 @@ if (isMainThread) {
       }
     }
     const round = (v) => Number(v.toFixed(5));
-    const file = resolve(__dirname, "../src/data/preflopEquity.json");
+    const file = resolve(__dirname, "../data/preflopEquity.json");
     writeFileSync(file, JSON.stringify({
       version: "preflop-equity-v1", boardsPerComboPair: BOARDS,
       hands: HAND_CLASSES.map(({ label }) => label),

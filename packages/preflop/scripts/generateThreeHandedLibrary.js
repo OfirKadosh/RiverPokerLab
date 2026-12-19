@@ -10,7 +10,7 @@ const SAMPLES = Number(process.env.SAMPLES ?? 3000000), ITERATIONS = Number(proc
 const antes = [{ id: "none", ante: 0, bigBlindAnte: 0 }, { id: "eighth", ante: 12, bigBlindAnte: 0 }, { id: "bb", ante: 0, bigBlindAnte: BB }];
 // ONLY=bb recomputes just those ante types and keeps the rest of the existing file.
 const only = process.env.ONLY ? process.env.ONLY.split(",") : antes.map(({ id }) => id);
-const existing = (() => { try { return require("../src/data/threeHandedDepth.json"); } catch { return null; } })();
+const existing = (() => { try { return require("../data/threeHandedDepth.json"); } catch { return null; } })();
 const depths = Array.from({ length: 23 }, (_, i) => i + 3);
 
 if (isMainThread) {
@@ -31,13 +31,13 @@ if (isMainThread) {
         exploitability: Number(result.exploitability.relativeToPool.toFixed(6)),
       };
       console.log(`${++done}/${jobs.length} ${job.id} ${job.depth}bb btn ${(result.contexts[0].percent * 100).toFixed(1)}% sb ${(result.contexts[1].percent * 100).toFixed(1)}%`);
-      if (done === jobs.length) writeFileSync(resolve(__dirname, "../src/data/threeHandedDepth.json"), JSON.stringify(out) + "\n");
+      if (done === jobs.length) writeFileSync(resolve(__dirname, "../data/threeHandedDepth.json"), JSON.stringify(out) + "\n");
       feed();
     });
     feed();
   }
 } else {
-  const { solveThreeHanded } = require("../src/preflop/threeHanded");
+  const { solveThreeHanded } = require("../src/threeHanded");
   parentPort.on("message", (job) => {
     const result = solveThreeHanded({ stacks: [job.depth * BB, job.depth * BB, job.depth * BB], smallBlind: SB, bigBlind: BB, ante: job.ante, bigBlindAnte: job.bigBlindAnte },
       { samples: SAMPLES, iterations: ITERATIONS });

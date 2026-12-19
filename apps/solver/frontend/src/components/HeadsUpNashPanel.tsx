@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { HeadsUpLibrary, HeadsUpNashSolution } from "@river-poker-lab/core";
-import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
-import { ANTE_MODES, anteFields, anteLabel } from "./anteLabels";
-import type { AnteMode } from "./anteLabels";
-import { NashMatrix } from "./NashMatrix";
+import { ANTE_MODES, HeadsUpDepthView, LoadingIndicator, NashMatrix, THREE_HANDED_LABELS, ThreeHandedDepthView, anteFields, apiClient } from "@river-poker-lab/web-kit";
+import type { AnteMode } from "@river-poker-lab/web-kit";
 import { ThreeHandedLibraryView, ThreeHandedPanel } from "./ThreeHandedPanel";
 
 const { format } = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
@@ -16,10 +14,6 @@ type Side = "push" | "call";
 function DepthLibrary() {
   const [library, setLibrary] = useState<HeadsUpLibrary>();
   const [error, setError] = useState("");
-  const [depth, setDepth] = useState(10);
-  const [ante, setAnte] = useState("none");
-  const [side, setSide] = useState<Side>("push");
-  const [selected, setSelected] = useState("AA");
   useEffect(() => {
     const controller = new AbortController();
     apiClient.getHeadsUpLibrary({ signal: controller.signal }).then(({ library: data }) => {
@@ -29,36 +23,7 @@ function DepthLibrary() {
   }, []);
   if (error) return <p role="alert" className="validation-note">{error}</p>;
   if (!library) return <LoadingIndicator label="Loading ranges…" />;
-  const entry = library.entries[ante]?.[String(depth)];
-  const min = library.depths[0], max = library.depths[library.depths.length - 1];
-  return (
-    <section aria-label="Heads-up ranges by stack depth">
-      <p className="field-help">Instant chip-EV equilibrium for every effective stack, in big blinds. Blinds 0.5 / 1 BB.</p>
-      <div className="river-settings">
-        <label className="field-label">Effective stack · {depth} BB
-          <input type="range" min={min} max={max} value={depth} onChange={(e) => setDepth(Number(e.target.value))} /></label>
-        <label className="field-label">Ante
-          <select value={ante} onChange={(e) => setAnte(e.target.value)}>
-            {library.antes.filter(({ id }) => library.entries[id]).map((option) => <option key={option.id} value={option.id}>{anteLabel(option, library.bigBlind)}</option>)}
-          </select></label>
-      </div>
-      {entry && (
-        <>
-          <div className="inline-note">
-            <strong>Button shoves {percent(entry.pushPercent)} · Big blind calls {percent(entry.callPercent)}</strong>
-          </div>
-          <div role="group" aria-label="Range to display" className="river-settings">
-            <button type="button" aria-pressed={side === "push"} className="secondary-button" onClick={() => setSide("push")}>Button shove</button>
-            <button type="button" aria-pressed={side === "call"} className="secondary-button" onClick={() => setSide("call")}>Big blind call</button>
-          </div>
-          <NashMatrix hands={library.hands} values={entry[side]} selected={selected} onSelect={setSelected} />
-          <div className="inline-note" aria-live="polite">
-            <strong>{selected} · {(() => { const v = entry[side][library.hands.indexOf(selected)]; return v === null ? "Never reached" : `${side === "push" ? "Shove" : "Call"} ${percent(v)}`; })()}</strong>
-          </div>
-        </>
-      )}
-    </section>
-  );
+  return <HeadsUpDepthView library={library} />;
 }
 
 
@@ -72,6 +37,8 @@ export function HeadsUpNashPanel() {
   const [anteMode, setAnteMode] = useState<AnteMode>("none");
   const [payouts, setPayouts] = useState("");
   const [outside, setOutside] = useState("");
+  const [bounties, setBounties] = useState("");
+  const [cashShare, setCashShare] = useState("0.5");
   const [solution, setSolution] = useState<HeadsUpNashSolution>();
   const [side, setSide] = useState<Side>("push");
   const [selectedHand, setSelectedHand] = useState("AA");
@@ -91,6 +58,7 @@ export function HeadsUpNashPanel() {
         stacks: [Number(stacks[0]), Number(stacks[1])], smallBlind: Number(smallBlind),
         bigBlind: Number(bigBlind), ...anteFields(anteMode, Number(ante)),
         ...(prizes.length ? { payouts: prizes, outsideStacks: list(outside) } : {}),
+        ...(list(bounties).length ? { bounties: list(bounties), bountyCashShare: Number(cashShare) } : {}),
       }, { signal: next.signal });
       if (!next.signal.aborted) setSolution(analysis);
     } catch (caught) {
@@ -117,7 +85,7 @@ export function HeadsUpNashPanel() {
       </div>
       {players === "three" ? (view === "library" ? <ThreeHandedLibraryView /> : <ThreeHandedPanel />) : view === "library" ? <DepthLibrary /> : <>
       <p className="field-help">Exact heads-up equilibrium: the button shoves or folds, the big blind calls or folds.
-        Solved on a precomputed 169×169 equity table. Leave payouts empty for chip EV, or enter prizes (and other tables’ stacks) for ICM.</p>
+        Solved on a precomputed 169×169 equity table. Leave payouts empty for chip EV, or enter prizes (and other tables’ stacks) for ICM. Add bounties for a knockout tournament: a bounty is worth its cash share now plus a chip-proportional claim on the bounties still in play, so it only changes decisions while other players remain.</p>
       <form onSubmit={submit}>
         <div className="river-settings">
           <label className="field-label">Button / SB stack
@@ -142,6 +110,13 @@ export function HeadsUpNashPanel() {
             <input value={payouts} placeholder="e.g. 50, 30, 20" onChange={(e) => setPayouts(e.target.value)} /></label>
           <label className="field-label">Other tables’ stacks
             <input value={outside} placeholder="e.g. 1500, 700" onChange={(e) => setOutside(e.target.value)} /></label>
+          <label className="field-label">Bounties (optional, needs prizes)
+            <input value={bounties} placeholder="one per player, then other tables" onChange={(e) => setBounties(e.target.value)} /></label>
+          {bounties.trim() && <label className="field-label">Paid in cash on a knockout
+            <select value={cashShare} onChange={(e) => setCashShare(e.target.value)}>
+              <option value="0.5">50% (progressive knockout)</option>
+              <option value="1">100% (regular knockout)</option>
+            </select></label>}
         </div>
         <button type="submit" className="primary-button" disabled={busy}>Solve</button>
       </form>

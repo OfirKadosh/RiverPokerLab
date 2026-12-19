@@ -97,3 +97,17 @@ services:
         value: disabled
       - key: VITE_API_URL
         value: /api
+  # Free static site: the calculator runs in the browser. Only the waitlist form calls the Solver API,
+  # so set VITE_WAITLIST_URL to the Solver's /api/waitlist and add this site's origin to the Solver's APP_ORIGINS.
+  - type: web
+    name: river-calculator
+    runtime: static
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm --workspace @river-poker-lab/calculator-frontend run build
+    staticPublishPath: apps/calculator/frontend/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_WAITLIST_URL
+        sync: false

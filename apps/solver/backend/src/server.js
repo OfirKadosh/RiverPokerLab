@@ -6,6 +6,7 @@ const { preflopCatalog, getPreflopChart } = require("./preflopCatalog");
 const Spot = require("./models/Spot");
 const { practiceRoutes } = require("./practice/routes");
 const { rangeBookRoutes } = require("./ranges/routes");
+const { waitlistRoutes } = require("./waitlist/waitlist");
 const {
   ValidationError,
   validateCalculateInput,
@@ -22,8 +23,10 @@ const { validateTournament } = require("./engine/tournament");
 const { createBaseApp, startServer, frontendDirectory } = require("@river-poker-lab/platform");
 const { computeForRequest, ComputeError, pool } = require("./compute/pool");
 const { SolverJobs, JobError } = require("./compute/solverJobs");
-function createApp({ practiceProgress, practiceSpots, rangeBook, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
-  return createBaseApp({ auth, frontendDir, databaseReady, routes(app, { auth }) {
+function createApp({ practiceProgress, practiceSpots, rangeBook, waitlist, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
+  return createBaseApp({ auth, frontendDir, databaseReady,
+  publicRoutes(app) { app.use("/api/waitlist", waitlistRoutes(waitlist)); },
+  routes(app, { auth }) {
   app.use("/api/range-book", rangeBookRoutes(rangeBook));
   app.use("/api/practice", practiceRoutes(compute, practiceProgress, undefined, practiceSpots));
 
@@ -35,12 +38,12 @@ function createApp({ practiceProgress, practiceSpots, rangeBook, auth, frontendD
 
   app.get("/api/push-fold/library", (req, res) => {
     res.set("Cache-Control", "public, max-age=3600");
-    res.json({ success: true, library: require("./data/headsUpDepth.json") });
+    res.json({ success: true, library: require("@river-poker-lab/preflop").headsUpLibrary });
   });
 
   app.get("/api/push-fold/library-three", (req, res) => {
     res.set("Cache-Control", "public, max-age=3600");
-    res.json({ success: true, library: require("./data/threeHandedDepth.json") });
+    res.json({ success: true, library: require("@river-poker-lab/preflop").threeHandedLibrary });
   });
 
   app.get("/api/preflop-charts/:id", (req, res) => {
@@ -364,7 +367,7 @@ function createApp({ practiceProgress, practiceSpots, rangeBook, auth, frontendD
 }
 const app = createApp({ frontendDir: require.main === module ? frontendDirectory(path.resolve(__dirname, "../../frontend/dist")) : null });
 // Importing the app for tests must not connect to the production database.
-if (require.main === module) startServer(app, { models: [Spot, require("./models/PracticeSpot")], onStop: () => pool.close() });
+if (require.main === module) startServer(app, { models: [Spot, require("./models/PracticeSpot"), require("./models/WaitlistEntry")], onStop: () => pool.close() });
 
 module.exports = app;
 module.exports.createApp = createApp;

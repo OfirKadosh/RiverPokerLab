@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { solveThreeHanded } = require("../../preflop/threeHanded");
-const { ValidationError } = require("../errors");
+const { solveThreeHanded } = require("../src/threeHanded");
+const { ValidationError } = require("../src/errors");
 
 const base = (bb, extra = {}) => ({ stacks: [bb * 100, bb * 100, bb * 100], smallBlind: 50, bigBlind: 100, ...extra });
 const fast = { samples: 300000, iterations: 120 };
@@ -40,7 +40,7 @@ test("Invalid three-handed input is rejected", () => {
 });
 
 test("Every terminal outcome, including side pots and ties, conserves chips", () => {
-  const { terminalTable, prepare } = require("../../preflop/threeHanded");
+  const { terminalTable, prepare } = require("../src/threeHanded");
   const config = prepare({ stacks: [2100, 650, 1300], smallBlind: 50, bigBlind: 100, ante: 10 });
   const { table } = terminalTable(config);
   for (let i = 0; i < table.length; i += 3) {
@@ -49,7 +49,7 @@ test("Every terminal outcome, including side pots and ties, conserves chips", ()
 });
 
 test("The precomputed three-handed library covers 3–25 BB and tightens with depth", () => {
-  const library = require("../../data/threeHandedDepth.json");
+  const library = require("../data/threeHandedDepth.json");
   assert.deepEqual(library.depths, Array.from({ length: 23 }, (_, i) => i + 3));
   assert.deepEqual(library.contexts, ["btnPush", "sbPush", "sbCall", "bbCallSb", "bbCallBtn", "bbCallBoth"]);
   for (const { id } of library.antes) {
@@ -63,7 +63,7 @@ test("The precomputed three-handed library covers 3–25 BB and tightens with de
 });
 
 test("A big-blind ante conserves chips and widens the button's shove", () => {
-  const { terminalTable, prepare } = require("../../preflop/threeHanded");
+  const { terminalTable, prepare } = require("../src/threeHanded");
   const config = prepare({ stacks: [2100, 650, 1300], smallBlind: 50, bigBlind: 100, ante: 0, bigBlindAnte: 100 });
   const { table } = terminalTable(config);
   for (let i = 0; i < table.length; i += 3) assert(Math.abs(table[i] + table[i + 1] + table[i + 2] - 4050) < 1e-9);
@@ -71,4 +71,13 @@ test("A big-blind ante conserves chips and widens the button's shove", () => {
   const live = solveThreeHanded(base(10, { bigBlindAnte: 100 }), fast);
   assert(pct(live, "btnPush") > pct(without, "btnPush"));
   assert.throws(() => solveThreeHanded(base(10, { bigBlindAnte: 900 }), fast), /more than the ante/);
+});
+
+test("Bounties widen the three-handed ranges and a bounty-free solve is unchanged", () => {
+  const plain = solveThreeHanded(base(10, { payouts: [100] }), fast);
+  const pko = solveThreeHanded(base(10, { payouts: [100], bounties: [50, 50, 50] }), fast);
+  assert(pct(pko, "bbCallBtn") > pct(plain, "bbCallBtn"));
+  assert(pct(pko, "btnPush") > pct(plain, "btnPush"));
+  assert.throws(() => solveThreeHanded(base(10, { payouts: [100], bounties: [50, 50] }), fast), /one bounty per player/);
+  assert.throws(() => solveThreeHanded(base(10, { bounties: [50, 50, 50] }), fast), /prize pool/);
 });
