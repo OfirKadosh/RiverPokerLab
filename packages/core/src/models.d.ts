@@ -307,6 +307,12 @@ export interface ThreeHandedSolution {
   contexts: { id: 'btnPush' | 'sbPush' | 'sbCall' | 'bbCallSb' | 'bbCallBtn' | 'bbCallBoth'; seat: 0 | 1 | 2; frequencies: (number | null)[]; percent: number }[];
   exploitability: { button: number; smallBlind: number; bigBlind: number; relativeToPool: number };
 }
+/** Raise frequency (0–1) by hand class, e.g. { AA: 1, A5s: 0.5 }. Missing hands fold. */
+export type RangeHands = Record<string, number>;
+export interface RangeBook {
+  defaults: Record<string, { label: string; positions: { id: string; label: string }[]; ranges: Record<string, RangeHands> }>;
+  custom: Record<string, Record<string, RangeHands>>;
+}
 export interface ThreeHandedLibrary {
   version: string; bigBlind: number; smallBlind: number; samples: number; iterations: number;
   hands: string[]; contexts: string[]; depths: number[]; antes: { id: string; ante: number }[];

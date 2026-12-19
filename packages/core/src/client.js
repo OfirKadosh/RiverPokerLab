@@ -20,6 +20,7 @@ function createApiClient({baseUrl,fetch:transport=globalThis.fetch,credentials='
     }finally{clearTimeout(timer);init.signal?.removeEventListener('abort',abort);}
   }
   const json=(relative,body,method='POST',init={},deadlineMs=timeoutMs)=>{const headers=copyHeaders(init.headers);headers.set('Content-Type','application/json');return request(relative,{...init,method,headers,body:JSON.stringify(body)},deadlineMs);};
+  const rangePath=(size,position)=>{if(!/^[a-z0-9]{1,10}$/.test(size)||!/^[a-z0-9]{1,10}$/.test(position))throw new ContractError('Invalid range selection.','range');return '/range-book/'+size+'/'+position;};
   const idPath=id=>{if(typeof id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(id))throw new ContractError('Invalid calculation ID.','id');return '/river-jobs/'+id;};
   return {raw,request,
     capabilities:async init=>{const data=await request('/capabilities',init);if(data.capabilities?.contractVersion!==API_CONTRACT_VERSION)throw new ApiError('This API contract version is not supported by the client.',200,{code:'CONTRACT_VERSION'});return data;},
@@ -32,6 +33,9 @@ function createApiClient({baseUrl,fetch:transport=globalThis.fetch,credentials='
     },
     analyzePushFold:(input,init)=>json('/push-fold',input,'POST',init,Math.max(timeoutMs,55000)),
     solvePushFold:(input,init)=>json('/push-fold/solve',input,'POST',init,Math.max(timeoutMs,55000)),
+    getRangeBook:init=>request('/range-book',init),
+    saveRange:(size,position,hands,init)=>json(rangePath(size,position),{hands},'PUT',init),
+    resetRange:(size,position,init)=>json(rangePath(size,position),{},'DELETE',init),
     getThreeHandedLibrary:init=>request('/push-fold/library-three',init),
     getHeadsUpLibrary:init=>request('/push-fold/library',init),
     solveThreeHanded:(input,init)=>json('/push-fold/three',input,'POST',init,Math.max(timeoutMs,55000)),

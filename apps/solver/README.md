@@ -66,3 +66,5 @@ The **Existing call amount** disclosure preserves the original request field. It
 
 
 **Three-handed Nash** (`/api/push-fold/three`): button / small blind / big blind shove-or-fold on a fixed sample of ranked deals with full side-pot settlement, valued in chip EV or ICM prizes. It is an approximation (fictitious play on a sample); `src/preflop/threeHanded.js` documents the method and the response reports the remaining best-response gain per seat.
+
+**Opening ranges** (`/api/range-book`): standard raise-first-in ranges for 6-max and 9-max by position (hand-written baselines in `src/ranges/defaults.js`, not solver output). Users paint their own version on the hand matrix, save it per table size and position (stored on the account document as `rangeBook`, a projection like practice progress), reset to the standard range, and drill themselves on their saved ranges.
