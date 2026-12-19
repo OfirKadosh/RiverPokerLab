@@ -72,3 +72,12 @@ test("A big-blind ante conserves chips and widens the button's shove", () => {
   assert(pct(live, "btnPush") > pct(without, "btnPush"));
   assert.throws(() => solveThreeHanded(base(10, { bigBlindAnte: 900 }), fast), /more than the ante/);
 });
+
+test("Bounties widen the three-handed ranges and a bounty-free solve is unchanged", () => {
+  const plain = solveThreeHanded(base(10, { payouts: [100] }), fast);
+  const pko = solveThreeHanded(base(10, { payouts: [100], bounties: [50, 50, 50] }), fast);
+  assert(pct(pko, "bbCallBtn") > pct(plain, "bbCallBtn"));
+  assert(pct(pko, "btnPush") > pct(plain, "btnPush"));
+  assert.throws(() => solveThreeHanded(base(10, { payouts: [100], bounties: [50, 50] }), fast), /one bounty per player/);
+  assert.throws(() => solveThreeHanded(base(10, { bounties: [50, 50, 50] }), fast), /prize pool/);
+});

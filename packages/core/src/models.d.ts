@@ -284,6 +284,10 @@ export interface HeadsUpNashRequest {
   smallBlind: number; bigBlind: number; ante?: number;
   /** Live-tournament big-blind ante: dead chips posted by the big blind alone, on top of the blind. */
   bigBlindAnte?: number;
+  /** Knockout bounties, one per player in stack order, then one per outside stack. Needs payouts. */
+  bounties?: number[];
+  /** Share of an eliminated player's bounty paid in cash at once: 0.5 for a PKO, 1 for a regular knockout. */
+  bountyCashShare?: number;
   /** Omit for chip EV. Provide prizes for ICM, plus other tables' stacks in outsideStacks. */
   payouts?: number[]; outsideStacks?: number[];
   iterations?: number;
@@ -301,6 +305,7 @@ export interface ThreeHandedRequest {
   stacks: [number, number, number];
   smallBlind: number; bigBlind: number; ante?: number; bigBlindAnte?: number;
   payouts?: number[]; outsideStacks?: number[];
+  bounties?: number[]; bountyCashShare?: number;
   samples?: number; iterations?: number;
 }
 export interface ThreeHandedSolution {

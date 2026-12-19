@@ -77,6 +77,8 @@ export function ThreeHandedPanel() {
   const [anteMode, setAnteMode] = useState<AnteMode>("none");
   const [payouts, setPayouts] = useState("");
   const [outside, setOutside] = useState("");
+  const [bounties, setBounties] = useState("");
+  const [cashShare, setCashShare] = useState("0.5");
   const [solution, setSolution] = useState<ThreeHandedSolution>();
   const [contextId, setContextId] = useState("btnPush");
   const [hand, setHand] = useState("AA");
@@ -96,6 +98,7 @@ export function ThreeHandedPanel() {
         stacks: [Number(stacks[0]), Number(stacks[1]), Number(stacks[2])],
         smallBlind: Number(smallBlind), bigBlind: Number(bigBlind), ...anteFields(anteMode, Number(ante)),
         ...(prizes.length ? { payouts: prizes, outsideStacks: list(outside) } : {}),
+        ...(list(bounties).length ? { bounties: list(bounties), bountyCashShare: Number(cashShare) } : {}),
       }, { signal: next.signal });
       if (!next.signal.aborted) setSolution(analysis);
     } catch (caught) {
@@ -113,7 +116,7 @@ export function ThreeHandedPanel() {
   return (
     <section aria-label="Three-handed push/fold solver">
       <p className="field-help">Button, small blind and big blind, shove or fold. Solved on a fixed sample of deals with every side pot,
-        in chip EV (leave prizes empty) or ICM prizes. This is an approximation: the ranges are stable but individual borderline hands can move slightly.</p>
+        in chip EV (leave prizes empty) or ICM prizes, optionally with knockout bounties (a bounty is worth its cash share now plus a chip-proportional claim on the bounties still in play). This is an approximation: the ranges are stable but individual borderline hands can move slightly.</p>
       <form onSubmit={submit}>
         <div className="river-settings">
           <label className="field-label">Button stack<input inputMode="numeric" value={stacks[0]} onChange={(e) => setStack(0, e.target.value)} /></label>
@@ -133,6 +136,13 @@ export function ThreeHandedPanel() {
             <input inputMode="numeric" value={ante} onChange={(e) => setAnte(e.target.value)} /></label>}
           <label className="field-label">Remaining prizes (optional)<input value={payouts} placeholder="e.g. 50, 30" onChange={(e) => setPayouts(e.target.value)} /></label>
           <label className="field-label">Other tables’ stacks<input value={outside} placeholder="e.g. 1500, 700" onChange={(e) => setOutside(e.target.value)} /></label>
+          <label className="field-label">Bounties (optional, needs prizes)
+            <input value={bounties} placeholder="one per player, then other tables" onChange={(e) => setBounties(e.target.value)} /></label>
+          {bounties.trim() && <label className="field-label">Paid in cash on a knockout
+            <select value={cashShare} onChange={(e) => setCashShare(e.target.value)}>
+              <option value="0.5">50% (progressive knockout)</option>
+              <option value="1">100% (regular knockout)</option>
+            </select></label>}
         </div>
         <button type="submit" className="primary-button" disabled={busy}>Solve</button>
       </form>

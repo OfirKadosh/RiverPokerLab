@@ -4,7 +4,8 @@
 // average strategy (fictitious play). Utilities are chip EV or ICM prize equity with side pots.
 const { HAND_CLASSES } = require("../engine/pushFold");
 const { evaluate7 } = require("./fastEval");
-const { icmEquities } = require("./headsUp");
+const { settle } = require("./settle");
+const { prepareBounties, createValuer } = require("./valuation");
 const { ValidationError } = require("../engine/errors");
 
 const N = HAND_CLASSES.length;
@@ -66,49 +67,36 @@ function prepare(input) {
   if (!chip && (!Array.isArray(payouts) || payouts.length < 1 || payouts.length > 3 + outsideStacks.length ||
       !payouts.every((p) => Number.isFinite(p) && p >= 0) || payouts.reduce((a, b) => a + b, 0) <= 0))
     throw new ValidationError("Payouts must be non-negative numbers, at most one per remaining player, with a positive total.");
-  return { stacks, smallBlind, bigBlind, ante, bigBlindAnte, prizes: chip ? null : payouts, outsideStacks };
+  const prizes = chip ? null : payouts;
+  const bounty = prepareBounties({ ...input, payouts: prizes ?? undefined, outsideStacks }, 3);
+  return { stacks, smallBlind, bigBlind, ante, bigBlindAnte, prizes, outsideStacks, bounty };
 }
 
 // Terminal table: utilities[(terminal*27 + code)*3 + seat].
 function terminalTable(config) {
-  const { stacks, smallBlind: sb, bigBlind: bb, ante, bigBlindAnte, prizes, outsideStacks } = config;
-  // The big blind's dead ante is part of whatever the big blind has committed before acting.
-  const blind = bb + bigBlindAnte;
-  const a = stacks.map((s) => s - ante);
+  const { stacks, smallBlind: sb, bigBlind: bb, ante, bigBlindAnte, prizes, outsideStacks, bounty } = config;
+  // Chips each seat can put at risk after its ante and, for the big blind, the dead big-blind ante.
+  const a = stacks.map((s, i) => s - ante - (i === 2 ? bigBlindAnte : 0));
+  const dead = [0, 0, bigBlindAnte];
   const defs = [
-    { c: [0, sb, blind], live: [2] },          // 0 button & SB fold
-    { c: [0, a[1], blind], live: [1] },        // 1 SB shoves, BB folds
+    { c: [0, sb, bb], live: [2] },          // 0 button & SB fold
+    { c: [0, a[1], bb], live: [1] },        // 1 SB shoves, BB folds
     { c: [0, a[1], a[2]], live: [1, 2] },   // 2 SB shoves, BB calls
-    { c: [a[0], sb, blind], live: [0] },       // 3 button shoves, both fold
+    { c: [a[0], sb, bb], live: [0] },       // 3 button shoves, both fold
     { c: [a[0], sb, a[2]], live: [0, 2] },  // 4 button shoves, SB folds, BB calls
-    { c: [a[0], a[1], blind], live: [0, 1] },  // 5 button shoves, SB calls, BB folds
+    { c: [a[0], a[1], bb], live: [0, 1] },  // 5 button shoves, SB calls, BB folds
     { c: [a[0], a[1], a[2]], live: [0, 1, 2] }, // 6 everyone all-in
   ];
-  const value = prizes
-    ? (final) => icmEquities([...final, ...outsideStacks], prizes).slice(0, 3)
-    : (final) => final;
+  const value = createValuer({ stacks, prizes, outsideStacks, bounty });
   const table = new Float64Array(defs.length * 27 * 3);
   const memo = new Map();
   defs.forEach(({ c, live }, t) => {
-    const total = c.map((x) => x + ante);
-    const levels = [...new Set(total)].sort((x, y) => x - y);
+    const totals = c.map((x) => x + ante);
     for (let code = 0; code < 27; code++) {
       const rank = [Math.floor(code / 9), Math.floor(code / 3) % 3, code % 3];
-      const win = [0, 0, 0];
-      let previous = 0;
-      for (const level of levels) {
-        const contributors = total.filter((x) => x >= level).length;
-        const pot = (level - previous) * contributors;
-        previous = level;
-        let eligible = live.filter((i) => total[i] >= level);
-        if (!eligible.length) eligible = live;
-        const best = Math.max(...eligible.map((i) => rank[i]));
-        const winners = eligible.filter((i) => rank[i] === best);
-        for (const w of winners) win[w] += pot / winners.length;
-      }
-      const final = stacks.map((s, i) => s - total[i] + win[i]);
-      const key = final.join(",");
-      if (!memo.has(key)) memo.set(key, Array.from(value(final)));
+      const { final, from } = settle(stacks, totals, live, rank, dead);
+      const key = final.join(",") + "|" + from.map((row) => row.join(",")).join(";");
+      if (!memo.has(key)) memo.set(key, Array.from(value(final, from)));
       const out = memo.get(key);
       for (let k = 0; k < 3; k++) table[(t * 27 + code) * 3 + k] = out[k];
     }

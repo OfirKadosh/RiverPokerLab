@@ -72,6 +72,8 @@ export function HeadsUpNashPanel() {
   const [anteMode, setAnteMode] = useState<AnteMode>("none");
   const [payouts, setPayouts] = useState("");
   const [outside, setOutside] = useState("");
+  const [bounties, setBounties] = useState("");
+  const [cashShare, setCashShare] = useState("0.5");
   const [solution, setSolution] = useState<HeadsUpNashSolution>();
   const [side, setSide] = useState<Side>("push");
   const [selectedHand, setSelectedHand] = useState("AA");
@@ -91,6 +93,7 @@ export function HeadsUpNashPanel() {
         stacks: [Number(stacks[0]), Number(stacks[1])], smallBlind: Number(smallBlind),
         bigBlind: Number(bigBlind), ...anteFields(anteMode, Number(ante)),
         ...(prizes.length ? { payouts: prizes, outsideStacks: list(outside) } : {}),
+        ...(list(bounties).length ? { bounties: list(bounties), bountyCashShare: Number(cashShare) } : {}),
       }, { signal: next.signal });
       if (!next.signal.aborted) setSolution(analysis);
     } catch (caught) {
@@ -117,7 +120,7 @@ export function HeadsUpNashPanel() {
       </div>
       {players === "three" ? (view === "library" ? <ThreeHandedLibraryView /> : <ThreeHandedPanel />) : view === "library" ? <DepthLibrary /> : <>
       <p className="field-help">Exact heads-up equilibrium: the button shoves or folds, the big blind calls or folds.
-        Solved on a precomputed 169×169 equity table. Leave payouts empty for chip EV, or enter prizes (and other tables’ stacks) for ICM.</p>
+        Solved on a precomputed 169×169 equity table. Leave payouts empty for chip EV, or enter prizes (and other tables’ stacks) for ICM. Add bounties for a knockout tournament: a bounty is worth its cash share now plus a chip-proportional claim on the bounties still in play, so it only changes decisions while other players remain.</p>
       <form onSubmit={submit}>
         <div className="river-settings">
           <label className="field-label">Button / SB stack
@@ -142,6 +145,13 @@ export function HeadsUpNashPanel() {
             <input value={payouts} placeholder="e.g. 50, 30, 20" onChange={(e) => setPayouts(e.target.value)} /></label>
           <label className="field-label">Other tables’ stacks
             <input value={outside} placeholder="e.g. 1500, 700" onChange={(e) => setOutside(e.target.value)} /></label>
+          <label className="field-label">Bounties (optional, needs prizes)
+            <input value={bounties} placeholder="one per player, then other tables" onChange={(e) => setBounties(e.target.value)} /></label>
+          {bounties.trim() && <label className="field-label">Paid in cash on a knockout
+            <select value={cashShare} onChange={(e) => setCashShare(e.target.value)}>
+              <option value="0.5">50% (progressive knockout)</option>
+              <option value="1">100% (regular knockout)</option>
+            </select></label>}
         </div>
         <button type="submit" className="primary-button" disabled={busy}>Solve</button>
       </form>

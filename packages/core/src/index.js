@@ -22,3 +22,6 @@ exports.RiverJobClient=jobs.RiverJobClient;
 exports.buildTournamentTreeRequest=contracts.buildTournamentTreeRequest;
 exports.icmTreeValuation=contracts.icmTreeValuation;
 exports.buildTournamentSolveRequest=contracts.buildTournamentSolveRequest;
+const rangeNotation=require('./rangeNotation');
+exports.parseRangeNotation=rangeNotation.parseRangeNotation;
+exports.formatRangeNotation=rangeNotation.formatRangeNotation;
