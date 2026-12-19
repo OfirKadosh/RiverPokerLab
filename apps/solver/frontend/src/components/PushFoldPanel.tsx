@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { PushFoldAnalysis, PushFoldRequest, PushFoldSolution } from "@river-poker-lab/core";
 import { apiClient } from "@river-poker-lab/web-kit";
-import { PushFoldSolutionView, startingHandMatrix } from "./PushFoldSolutionView";
+import { HandMatrix } from "./HandMatrix";
+import { PushFoldSolutionView } from "./PushFoldSolutionView";
 import { LoadingIndicator } from "@river-poker-lab/web-kit";
 
 const examplePlayers = [
@@ -165,17 +166,18 @@ export function PushFoldPanel() {
           <h2>Decision by hand</h2>
           <p className="field-help">{analysis.samplesPerHand} Monte Carlo samples per hand · approximate 95% interval. The decision uses prize EV. Close means the interval includes zero.</p>
           {analysis.rows.length + analysis.blockedHands.length === 169 && (
-            <div className="push-fold-matrix-scroll">
-              <div className="push-fold-matrix" role="group" aria-label="Starting hand matrix">
-                {startingHandMatrix.map((label) => {
-                  const item = byHand.get(label);
-                  return <button type="button" key={label} disabled={!item} aria-pressed={selected === label}
-                    aria-label={`${label}: ${item?.recommendation ?? "blocked"}`}
-                    className={item?.recommendation === "fold" ? "value-negative" : item?.recommendation === analysis.action ? "value-positive" : undefined}
-                    onClick={() => setSelected(label)}>{label}</button>;
-                })}
-              </div>
-            </div>
+            <HandMatrix label="Starting hand matrix" selected={selected} onSelect={setSelected}
+              cell={(hand) => {
+                const item = byHand.get(hand);
+                const recommendation = item?.recommendation;
+                return {
+                  fill: recommendation === "fold" || !item ? 0 : 1,
+                  tone: recommendation === "close" ? "close" : "action",
+                  disabled: !item,
+                  caption: !item ? "×" : recommendation === "close" ? "?" : undefined,
+                  description: `${hand}: ${recommendation ?? "blocked"}`,
+                };
+              }} />
           )}
           {row && <div className="inline-note" aria-live="polite">
             <strong>{row.hand} · {row.recommendation === "close" ? "Close / uncertain" : row.recommendation === "fold" ? "Fold" : action}</strong>

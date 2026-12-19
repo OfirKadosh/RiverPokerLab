@@ -1,9 +1,8 @@
 import { useState } from "react";
 import type { PushFoldSolution } from "@river-poker-lab/core";
+import { HandMatrix } from "./HandMatrix";
 
-const ranks = [..."AKQJT98765432"];
-export const startingHandMatrix = ranks.flatMap((high, i) => ranks.map((low, j) =>
-  i === j ? high + low : i < j ? high + low + "s" : low + high + "o"));
+export { startingHandMatrix } from "./HandMatrix";
 
 const { format } = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const { format: percent } = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
@@ -36,22 +35,15 @@ export function PushFoldSolutionView({ solution, unit = "prize units" }: { solut
           ))}
         </select>
       </label>
-      <div className="push-fold-matrix-scroll">
-        <div className="push-fold-matrix push-fold-solved-matrix" role="group" aria-label="Solved hand matrix">
-          {startingHandMatrix.map((hand) => {
-            const frequency = context.frequencies[indexByHand.get(hand)!];
-            return (
-              <button type="button" key={hand} aria-pressed={selectedHand === hand}
-                aria-label={`${hand}: ${frequency === null ? "insufficient visits" : `${percent(frequency)} ${action.toLowerCase()}`}`}
-                className={frequency === null ? "unsampled" : frequency >= 0.5 ? "value-positive" : undefined}
-                onClick={() => setSelectedHand(hand)}>
-                <span>{hand}</span>
-                <span>{frequency === null ? "–" : Math.round(frequency * 100)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <HandMatrix label="Solved hand matrix" selected={selectedHand} onSelect={setSelectedHand}
+        cell={(hand) => {
+          const value = context.frequencies[indexByHand.get(hand)!];
+          return {
+            fill: value ?? 0,
+            caption: value === null ? "–" : value > 0 ? String(Math.round(value * 100)) : undefined,
+            description: `${hand}: ${value === null ? "insufficient visits" : `${percent(value)} ${action.toLowerCase()}`}`,
+          };
+        }} />
       <div className="inline-note" aria-live="polite">
         <strong>{selectedHand} · {frequency === null ? "Insufficient visits" : `${action} ${percent(frequency)} / Fold ${percent(1 - frequency)}`}</strong>
         <p>{format(context.visits[selected])} training visits</p>
