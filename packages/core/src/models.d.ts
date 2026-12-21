@@ -219,6 +219,8 @@ export interface AccountAccess {
 }
 export interface AccountIdentity {
   preview?: boolean;
+  /** True when accounts are switched off and everyone is served as one local user. */
+  accountsDisabled?: boolean;
   accountSwitch?: { mode: "link" | "switch" | "return" };
   user: AccountUser | null;
   access?: AccountAccess;

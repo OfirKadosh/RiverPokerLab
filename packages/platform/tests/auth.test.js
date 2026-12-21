@@ -333,9 +333,10 @@ test("Delivery failure never verifies an account and production rejects developm
       AUTH_ALLOW_DEV_DELIVERY: "true",
     }),
   );
-  assert.throws(() => authConfig({ AUTH_SECRET: "short" }));
+  assert.throws(() => authConfig({ ACCOUNTS_ENABLED: "true", AUTH_SECRET: "short" }));
   assert.throws(() =>
     authConfig({
+      ACCOUNTS_ENABLED: "true",
       NODE_ENV: "production",
       AUTH_SECRET: "x".repeat(64),
       APP_ORIGINS: "http://unsafe.invalid",

@@ -35,9 +35,11 @@ export function ProductShell({ eyebrow, title, description, children }: {
           <span>{brand.name}<small>{brand.sub}</small></span>
         </a>
         <div className="topbar-right">
-          <a className="account-link" href="#/account">{auth.user?.username}</a>
-          <AccountSwitch />
-          {auth.user?.role === "admin" && <a className="account-link" href="#/admin">Admin</a>}
+          {!auth.accountsDisabled && <>
+            <a className="account-link" href="#/account">{auth.user?.username}</a>
+            <AccountSwitch />
+            {auth.user?.role === "admin" && <a className="account-link" href="#/admin">Admin</a>}
+          </>}
           <span className="build-badge">BETA</span>
         </div>
       </header>

@@ -53,14 +53,27 @@ function createBaseApp({
   return app;
 }
 
+// With accounts off, product data hangs off one fixed user document; make sure it exists.
+async function ensureLocalUser() {
+  const { localUser } = require("./auth/singleUser");
+  const _id = new mongoose.Types.ObjectId(localUser().id);
+  await mongoose.connection.collection("users").updateOne(
+    { _id },
+    { $setOnInsert: { username: "Local", usernameKey: "local-device", role: "user", createdAt: new Date() } },
+    { upsert: true },
+  );
+}
+
 // Connects to MongoDB, builds indexes for the platform and product models, listens and shuts down cleanly.
 function startServer(app, { models = [], onStop = async () => {}, port = process.env.PORT || 5000 } = {}) {
   return (async () => {
     try {
-      authConfig();
-      const delivery = require("./auth/delivery").createDelivery();
-      if (process.env.NODE_ENV === "production" && !delivery.config.channels.length)
-        throw Error("Configure at least one production verification channel.");
+      const { accountsEnabled } = authConfig();
+      if (accountsEnabled) {
+        const delivery = require("./auth/delivery").createDelivery();
+        if (process.env.NODE_ENV === "production" && !delivery.config.channels.length)
+          throw Error("Configure at least one production verification channel.");
+      }
       const hops = Number(process.env.TRUST_PROXY_HOPS || 0);
       if (!Number.isInteger(hops) || hops < 0 || hops > 2)
         throw Error("TRUST_PROXY_HOPS must be 0, 1 or 2.");
@@ -78,6 +91,7 @@ function startServer(app, { models = [], onStop = async () => {}, port = process
         require("./models/AuthRateLimit").init(),
         ...models.map((model) => model.init()),
       ]);
+      if (!authConfig().accountsEnabled) await ensureLocalUser();
       const server = app.listen(port, "0.0.0.0", () => console.log(`Server running on port ${port}`));
       let stopping = false;
       const stop = () => {
