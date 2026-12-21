@@ -7,6 +7,7 @@ const { createApp: solver } = require("../../apps/solver/backend/src/server");
 const { createApp: bankroll } = require("../../apps/bankroll/backend/src/server");
 const { createApp: homeCash } = require("../../apps/home-cash/backend/src/server");
 const Spot = require("../../apps/solver/backend/src/models/Spot");
+const PracticeSpot = require("../../apps/solver/backend/src/models/PracticeSpot");
 const WaitlistEntry = require("../../apps/solver/backend/src/models/WaitlistEntry");
 const { HomeCashGame } = require("../../apps/home-cash/backend/src/store");
 const { pool } = require("../../apps/solver/backend/src/compute/pool");
@@ -36,7 +37,7 @@ if (require.main === module) {
   if (process.env.SERVE_FRONTEND !== "true") throw Error("Staging requires its built frontend.");
   startServer(createStagingApp(staging.gate), {
     staging: true,
-    models: [Spot, HomeCashGame, WaitlistEntry],
+    models: [Spot, PracticeSpot, HomeCashGame, WaitlistEntry],
     beforeListen: () => seedStagingUsers(staging.passwords),
     onStop: () => pool.close(),
   });

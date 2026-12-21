@@ -11,7 +11,7 @@ const { hashPassword } = require('../src/auth/security');
 const { frontendDirectory } = require('../src/hosting');
 const { MemoryAuthStore } = require('../src/testing');
 const env = {
-  NODE_ENV: 'production', AUTH_SECRET: 'hosting-test-only-secret-never-use-in-production',
+  ACCOUNTS_ENABLED: 'true', NODE_ENV: 'production', AUTH_SECRET: 'hosting-test-only-secret-never-use-in-production',
   RENDER: 'true', RENDER_EXTERNAL_URL: 'https://lab.example.invalid',
   EMAIL_PROVIDER: 'manual', SMS_PROVIDER: 'disabled', AUTH_ALLOW_MANUAL_DELIVERY: 'true',
 };

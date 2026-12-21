@@ -1,5 +1,13 @@
 # Accounts, verification and private spot history
 
+> **Accounts are switched off by default.** Unless `ACCOUNTS_ENABLED=true`, no registration, sign-in or verification is active:
+> every request is served as one fixed local user, the account/admin links are hidden, `/api/auth/*` (other than `me` and `config`) returns 404,
+> and `AUTH_SECRET` and email/SMS providers are not required. Origin and JSON-client (CSRF) checks still apply. All the account code below is
+> kept; set `ACCOUNTS_ENABLED=true` (plus `AUTH_SECRET` and a delivery provider) to bring it back.
+>
+> Because there is no login, **anyone who can open the URL uses the same data**. Keep such deployments private. Data is stored under the user id
+> in `LOCAL_USER_ID` (24 hex characters; default `00000000000000000000a110`). Set it to an existing account's id to keep seeing that account's saved data.
+
 This cumulative source package includes stage 9 and adds accounts before the trial deployment. **The source is uploaded to GitHub; no public service is deployed.** Hosting preparation is now authorized. See [DEPLOYMENT.md](DEPLOYMENT.md) for the separate hosted manual approval mode and live checks still required.
 
 ## What is included

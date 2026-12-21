@@ -5,6 +5,7 @@ const { managementRoutes, OWNER } = require("./management");
 const { sealCode } = require("./manualCode");
 const { TRIAL_DAYS, trialAccess, accessStatus } = require("./access");
 const { createDelivery } = require("./delivery");
+const { singleUserAuth } = require("./singleUser");
 const {
   AuthError,
   registration,
@@ -18,8 +19,11 @@ const {
 } = require("./security");
 function authConfig(env = process.env) {
   const production = env.NODE_ENV === "production";
+  // Staging keeps its separate tester accounts. Other deployments can opt into accounts.
+  const staging = env.RPL_STAGING === "true";
+  const accountsEnabled = staging || env.ACCOUNTS_ENABLED === "true";
   const secret = env.AUTH_SECRET || "";
-  if (secret.length < 32)
+  if (accountsEnabled && secret.length < 32)
     throw Error("AUTH_SECRET must contain at least 32 characters.");
   const origins = (
     env.APP_ORIGINS ||
@@ -39,11 +43,12 @@ function authConfig(env = process.env) {
     if (new URL(origin).origin !== origin)
       throw Error("APP_ORIGINS must contain exact origins without paths.");
   return {
+    accountsEnabled,
     secret,
     origins,
     secure: production,
     timeLimitedAccess: env.AUTH_TIME_LIMITED_ACCESS === "true",
-    registrationClosed: env.RPL_STAGING === "true",
+    registrationClosed: staging,
     cookieName: production ? "__Host-river_session" : "river_session",
   };
 }
@@ -56,7 +61,7 @@ function createAuth({
   let problem;
   try {
     config = config || authConfig();
-    delivery = delivery || createDelivery();
+    if (config.accountsEnabled !== false) delivery = delivery || createDelivery();
   } catch (error) {
     problem = error;
   }
@@ -87,6 +92,7 @@ function createAuth({
       });
     next();
   }
+  if (!problem && config.accountsEnabled === false) return singleUserAuth({ csrf, config, originAllowed });
   function ready() {
     if (problem)
       throw new AuthError(
