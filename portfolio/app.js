@@ -10,18 +10,19 @@
   const image = (src, alt) => el('img', { src, alt, loading: 'lazy' });
 
   const product = (p) => el('article', { className: 'product' }, [
-    el('div', { className: 'shot' }, [image(p.image, `צילום מסך של ${p.name}`)]),
+    p.image && el('div', { className: 'shot' }, [image(p.image, `צילום מסך של ${p.name}`)]),
     el('div', { className: 'product-head' }, [el('h3', { textContent: p.name, dir: 'auto' }), status(p)]),
     el('p', { textContent: p.description }),
-    p.url && el('a', { className: 'more', href: p.url, textContent: `פתיחת ${p.name}` })
+    p.url && el('a', { className: 'more', href: p.url, textContent: `פתיחת ${p.name}` }),
+    p.repo && el('a', { className: 'more', href: p.repo, textContent: 'קוד ב-GitHub' })
   ]);
 
   const project = (p) => {
     const text = el('div', { className: 'project-text' }, [
       el('div', { className: 'project-head' }, [el('h2', { textContent: p.name, dir: 'auto' }), status(p)]),
       el('p', { className: 'tagline', textContent: p.tagline }),
-      el('p', { textContent: p.description }),
-      el('ul', { className: 'tech', dir: 'ltr' }, p.tech.map((t) => el('li', { textContent: t }))),
+      p.description && el('p', { textContent: p.description }),
+      p.tech && el('ul', { className: 'tech', dir: 'ltr' }, p.tech.map((t) => el('li', { textContent: t }))),
       el('p', { className: 'actions' }, (p.links || []).map(link))
     ]);
     const media = p.images && el('div', { className: 'phones' }, p.images.map((i) => image(i.src, i.alt)));

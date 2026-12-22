@@ -26,6 +26,10 @@ window.PROJECTS = [
       {
         name: 'River Home Cash', status: 'dev', statusText: 'בפיתוח', image: 'img/home-cash.jpg',
         description: 'ניהול משחק קאש ביתי: כניסות, ריבאיים, יציאות וחישוב מי מעביר למי.'
+      },
+      {
+        name: 'River Tournaments', status: 'dev', statusText: 'בפיתוח · דמו', image: 'img/tournaments.jpg',
+        description: 'ניהול טורנירים למועדון, בעברית: הרשמה והושבה, שעון בליינדים, עמדות פלור, קופה ודילר, תצוגת קהל ופרסים.'
       }
     ]
   },
@@ -55,6 +59,24 @@ window.PROJECTS = [
     links: [
       { label: 'כניסה לאפליקציה', url: 'https://beyachad-ew9f.onrender.com' },
       { label: 'קוד ב-GitHub', url: 'https://github.com/OfirKadosh/Beyachad' }
+    ]
+  },
+  {
+    id: 'more',
+    name: 'פרויקטים נוספים',
+    tagline: 'עבודות מוקדמות יותר',
+    accent: '#56607a',
+    products: [
+      {
+        name: 'SocialSphere',
+        description: 'רשת חברתית, פרויקט הגמר במכללת INT: משתמשים, פוסטים ופיד דינמי, בעבודת צוות. React, Node.js, Express, MongoDB.',
+        repo: 'https://github.com/gregoryb79/SocialSphere'
+      },
+      {
+        name: 'Work Scheduler',
+        description: 'ניהול משמרות: התחברות משתמשים, ושיבוץ ועריכה של משמרות בהרשאת מנהל. TypeScript, Express, MongoDB.',
+        repo: 'https://github.com/OfirKadosh/work-scheduler'
+      }
     ]
   }
 ];
