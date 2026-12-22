@@ -27,6 +27,7 @@
     "preview:solver": "npm --workspace @river-poker-lab/solver-frontend run preview:dev",
     "preview:bankroll": "npm --workspace @river-poker-lab/bankroll-frontend run preview:dev",
     "preview:home-cash": "npm --workspace @river-poker-lab/home-cash-frontend run preview:dev",
+    "start": "node scripts/staging/start.cjs",
     "start:solver": "npm --workspace @river-poker-lab/solver-backend start",
     "start:bankroll": "npm --workspace @river-poker-lab/bankroll-backend start",
     "start:home-cash": "npm --workspace @river-poker-lab/home-cash-backend start",
