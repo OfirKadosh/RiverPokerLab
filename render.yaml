@@ -1,5 +1,6 @@
 # Each product is its own web service (its API also serves its built client). A Blueprint creates
-# services only when explicitly applied in Render. All three share one MongoDB, so one account works everywhere.
+# services only when explicitly applied in Render. Personal data is local to each browser.
+# Keep existing MongoDB settings for recovery and server-side public services.
 services:
   - type: web
     name: river-poker-lab
@@ -47,6 +48,12 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
+      - key: ACCOUNTS_ENABLED
+        value: "false"
+      - key: LOCAL_DATA_ENABLED
+        value: "true"
+      - key: VITE_LOCAL_DATA
+        value: "true"
       - key: SERVE_FRONTEND
         value: "true"
       - key: TRUST_PROXY_HOPS
@@ -79,6 +86,12 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
+      - key: ACCOUNTS_ENABLED
+        value: "false"
+      - key: LOCAL_DATA_ENABLED
+        value: "true"
+      - key: VITE_LOCAL_DATA
+        value: "true"
       - key: SERVE_FRONTEND
         value: "true"
       - key: TRUST_PROXY_HOPS

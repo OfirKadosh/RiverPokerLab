@@ -4,7 +4,7 @@ export { AccountSwitch } from "./components/AccountSwitch";
 export { AdminPanel } from "./components/AdminPanel";
 export { LoadingIndicator, PageTransition } from "./components/LoadingIndicator";
 export { ProductShell } from "./components/ProductShell";
-export { apiClient, apiFetch, setApiAccount } from "./lib/api";
+export { apiClient, apiFetch, setApiAccount, setLocalApiHandler, localDataEnabled } from "./lib/api";
 export { feedbackFetch, FEEDBACK_MS, reducedMotion } from "./lib/loading";
 export { signedValueClass } from "./lib/signedValue";
 export { HandMatrix, startingHandMatrix } from "./components/nash/HandMatrix";

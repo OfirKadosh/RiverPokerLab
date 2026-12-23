@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { AccountPanel, useAuth, useBrand } from "./AuthProvider";
 import { AccountSwitch } from "./AccountSwitch";
+import { localDataEnabled } from "../lib/api";
 import { AdminPanel } from "./AdminPanel";
 
 type View = "main" | "account" | "admin";
@@ -22,9 +23,10 @@ export function ProductShell({ eyebrow, title, description, children }: {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  const heading = view === "account"
+  const effectiveView = auth.accountsDisabled ? "main" : view;
+  const heading = effectiveView === "account"
     ? { title: "Account", description: "Your identity, verification and current device session." }
-    : view === "admin"
+    : effectiveView === "admin"
       ? { title: "Admin", description: "Review verification requests and manage access." }
       : { title, description };
   return (
@@ -51,9 +53,10 @@ export function ProductShell({ eyebrow, title, description, children }: {
             <p>{heading.description}</p>
           </div>
         </div>
-        {view === "account" && <AccountPanel />}
-        {view === "admin" && (auth.user?.role === "admin" ? <AdminPanel /> : <p className="validation-note">Administrator access is required.</p>)}
-        {view === "main" && children}
+        {effectiveView === "account" && <AccountPanel />}
+        {effectiveView === "admin" && (auth.user?.role === "admin" ? <AdminPanel /> : <p className="validation-note">Administrator access is required.</p>)}
+        {localDataEnabled && <p className="field-help" role="note">Saved only in this browser. Clearing site data or changing devices will not preserve these records.</p>}
+        {effectiveView === "main" && children}
       </main>
     </div>
   );

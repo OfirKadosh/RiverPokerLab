@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
-import { apiFetch, setApiAccount } from "../lib/api";
+import { apiFetch, setApiAccount, localDataEnabled } from "../lib/api";
 import { feedbackFetch } from "../lib/loading";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { AccountSwitch } from "./AccountSwitch";
@@ -37,7 +37,23 @@ export function useAuth() {
   return value;
 }
 const API = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
+const LOCAL_IDENTITY: Identity = {
+  accountsDisabled: true,
+  user: { id: "browser-local", username: "Local", role: "user", email: null, phone: null, emailVerified: false, phoneVerified: false },
+};
+
 export function AuthProvider({ children, brand = DEFAULT_BRAND }: { children: ReactNode; brand?: Brand }) {
+  if (localDataEnabled) return (
+    <BrandContext.Provider value={brand}>
+      <Context.Provider value={{ ...LOCAL_IDENTITY, api: API, refresh: async () => {}, signedIn: () => {}, logout: async () => {}, loggingOut: false }}>
+        {children}
+      </Context.Provider>
+    </BrandContext.Provider>
+  );
+  return <RemoteAuthProvider brand={brand}>{children}</RemoteAuthProvider>;
+}
+
+function RemoteAuthProvider({ children, brand }: { children: ReactNode; brand: Brand }) {
   const [identity, setIdentity] = useState<Identity>({ user: null }),
     [checking, setChecking] = useState(true),
     [error, setError] = useState<string | null>(null),

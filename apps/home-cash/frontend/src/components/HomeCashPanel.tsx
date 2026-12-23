@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@river-poker-lab/core";
-import { LoadingIndicator, apiClient } from "@river-poker-lab/web-kit";
+import { LoadingIndicator, apiClient, localDataEnabled } from "@river-poker-lab/web-kit";
 import { HomeCashHistory, HomeCashResults, money } from "./HomeCashHistory";
 import type { Settlement } from "./HomeCashHistory";
 import "./HomeCashPanel.css";
@@ -198,7 +198,7 @@ export function HomeCashPanel({ ownerId, preview }: { ownerId: string; preview: 
           await load();
         }
       } else if (alive.current) {
-        setError("Save not confirmed. Retry the same action when your connection returns.");
+        setError(localDataEnabled ? "Save not confirmed. Check browser storage and retry the same action." : "Save not confirmed. Retry the same action when your connection returns.");
       }
     } finally {
       inFlight.current = false;
@@ -270,7 +270,7 @@ export function HomeCashPanel({ ownerId, preview }: { ownerId: string; preview: 
       {games && (
         <div className="home-cash-sync">
           <span className="field-help" role="status">
-            {refreshing ? "Checking for updates…" : lastSynced ? `Last synced at ${syncTime.format(lastSynced)}` : ""}
+            {refreshing ? "Checking for updates…" : lastSynced ? `${localDataEnabled ? "Last checked" : "Last synced"} at ${syncTime.format(lastSynced)}` : ""}
           </span>
           <button className="text-button" disabled={saving || refreshing} onClick={() => void load()}>Refresh game</button>
         </div>
