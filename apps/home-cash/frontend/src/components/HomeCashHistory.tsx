@@ -113,7 +113,7 @@ export function HomeCashResults({ name, closedAt, settlement, latest = false }: 
           <>
             <p className="field-help">Use these amounts when players settle directly with each other at the end of the game.</p>
             {transferLines?.length ? (
-              <ul>
+              <ul className="roll-in-items">
                 {transferLines.map((line, index) => <li key={index}>{line}</li>)}
               </ul>
             ) : (
