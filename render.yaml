@@ -16,6 +16,12 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
+      - key: ACCOUNTS_ENABLED
+        value: "false"
+      - key: LOCAL_DATA_ENABLED
+        value: "true"
+      - key: VITE_LOCAL_DATA
+        value: "true"
       - key: SERVE_FRONTEND
         value: "true"
       - key: TRUST_PROXY_HOPS

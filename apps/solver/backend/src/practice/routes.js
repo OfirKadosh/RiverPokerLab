@@ -12,11 +12,12 @@ const lifetime = 30 * 60 * 1000;
 
 function practiceRoutes(compute, progress = mongoPracticeProgress(),
   findSavedSpot = (ownerId, id) => Spot.findOne({ _id: id, ownerId }).lean(),
-  spots = mongoPracticeSpots()) {
+  spots = mongoPracticeSpots(), { localData = false } = {}) {
   const router = express.Router();
   const fail = (res, status, error) => res.status(status).json({ success: false, error });
 
   router.get("/progress", async (req, res) => {
+    if (localData) return fail(res, 403, "Practice progress is stored in this browser.");
     try {
       res.json({ success: true, progress: await progress.get(req.user.id) });
     } catch {
@@ -32,6 +33,9 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
   }
 
   const ownedSpot = (req, id) => spots.find(req.user.id, id);
+  const loadSavedSpot = (req, id) => localData
+    ? (req.body?.localSavedSpot?._id === id ? req.body.localSavedSpot : null)
+    : findSavedSpot(req.user.id, id);
 
   router.post("/spots", async (req, res) => {
     const { mode, source, previousId, savedSpotId, range } = req.body || {};
@@ -40,7 +44,7 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
       if (source === "saved") {
         if (typeof savedSpotId !== "string" || !/^[0-9a-f]{24}$/i.test(savedSpotId))
           return fail(res, 400, "Choose a saved hand.");
-        const saved = await findSavedSpot(req.user.id, savedSpotId);
+        const saved = await loadSavedSpot(req, savedSpotId);
         if (!saved) return fail(res, 404, "Saved hand unavailable.");
         const exercise = savedRiverExercise(saved);
         if (!exercise) return fail(res, 422, "Practice requires a saved heads-up Hold'em river with an exact closing-call analysis.");
@@ -51,7 +55,7 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
         const previous = await ownedSpot(req, previousId);
         if (!previous?.savedSpotId || !previous.answered)
           return fail(res, 404, "Answer the saved hand before opening a variation.");
-        const saved = await findSavedSpot(req.user.id, previous.savedSpotId);
+        const saved = await loadSavedSpot(req, previous.savedSpotId);
         if (!saved) return fail(res, 404, "Saved hand unavailable.");
         const { original, input } = savedRangeVariation(saved, range);
         const { question, decision } = gradeSavedVariation(saved,
@@ -87,6 +91,11 @@ function practiceRoutes(compute, progress = mongoPracticeProgress(),
     try {
       const spot = await ownedSpot(req, req.params.id);
       if (!spot) return fail(res, 404, "Practice spot unavailable. Start a new spot.");
+      if (localData) {
+        const selected = spot.selected ?? action;
+        await spots.markAnswered(req.user.id, req.params.id, selected);
+        return res.json({ success: true, result: { ...spot.decision, selected, correct: spot.decision.accepted.includes(selected) } });
+      }
       const { selected, progress: stats, unlockedMilestones } = await progress.record(req.user.id, {
         id: req.params.id, action, correct: spot.decision.accepted.includes(action), expiresAt: spot.expiresAt, timeZone,
       });

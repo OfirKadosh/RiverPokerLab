@@ -19,9 +19,9 @@ function memoryPracticeSpots({ now = Date.now, limit = 2000 } = {}) {
       const spot = spots.get(id);
       if (spot?.owner === owner && spot.expiresAt > now()) return spot;
     },
-    async markAnswered(owner, id) {
+    async markAnswered(owner, id, selected) {
       const spot = spots.get(id);
-      if (spot?.owner === owner) spot.answered = true;
+      if (spot?.owner === owner) { spot.answered = true; spot.selected ??= selected; }
     },
   };
 }

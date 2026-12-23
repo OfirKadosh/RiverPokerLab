@@ -732,6 +732,7 @@ function App() {
           <strong className="home-bar-title">{pageInfo.label}</strong>
         </>}
       </nav>
+      {isHome && import.meta.env.VITE_LOCAL_DATA === "true" && <p className="field-help" style={{ textAlign: "center", padding: "0.5rem 1rem" }}>Your saved spots, custom ranges and practice progress stay in this browser. Clearing site data removes them. Calculations still use the compute service.</p>}
       {isHome && <HomeMenu />}
       {riverJob.job && page !== "river" && <RiverJobStatus controller={riverJob} onOpen={()=>navigate("river")} />}
       {flopJob.job && page !== "flop" && <RiverJobStatus kind="flop" controller={flopJob} onOpen={()=>navigate("flop")} />}

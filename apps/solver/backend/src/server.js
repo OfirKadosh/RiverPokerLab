@@ -1,4 +1,5 @@
 const path = require("node:path");
+const { createHash } = require("node:crypto");
 require("dotenv").config(process.env.APP_ENV_FILE ? { path: process.env.APP_ENV_FILE } : {});
 
 const {capabilities}=require("./capabilities");
@@ -6,6 +7,8 @@ const { preflopCatalog, getPreflopChart } = require("./preflopCatalog");
 const Spot = require("./models/Spot");
 const { practiceRoutes } = require("./practice/routes");
 const { rangeBookRoutes } = require("./ranges/routes");
+const { defaults: rangeDefaults } = require("./ranges/defaults");
+const { memoryPracticeSpots } = require("./practice/spotStore");
 const { waitlistRoutes } = require("./waitlist/waitlist");
 const {
   ValidationError,
@@ -23,14 +26,31 @@ const { validateTournament } = require("./engine/tournament");
 const { createBaseApp, startServer, frontendDirectory } = require("@river-poker-lab/platform");
 const { computeForRequest, ComputeError, pool } = require("./compute/pool");
 const { SolverJobs, JobError } = require("./compute/solverJobs");
-function createApp({ practiceProgress, practiceSpots, rangeBook, waitlist, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}) } = {}) {
+function createApp({ practiceProgress, practiceSpots, rangeBook, waitlist, auth, frontendDir = null, databaseReady, compute = computeForRequest, jobs = new SolverJobs({pool}), localData = process.env.LOCAL_DATA_ENABLED === "true" } = {}) {
   return createBaseApp({ auth, frontendDir, databaseReady,
   publicRoutes(app) { app.use("/api/waitlist", waitlistRoutes(waitlist)); },
   routes(app, { auth }) {
-  app.use("/api/range-book", rangeBookRoutes(rangeBook));
-  app.use("/api/practice", practiceRoutes(compute, practiceProgress, undefined, practiceSpots));
+  if (localData) {
+    // No persisted user records or shared guest identity are available in this mode.
+    // Compute endpoints still use short-lived, isolated in-process jobs/questions.
+    app.use("/api", (req, res, next) => {
+      const key = req.get("X-River-Account");
+      if (/^[a-f0-9]{64}$/.test(key || "")) {
+        req.user = { ...req.user, id: createHash("sha256").update(key).digest("hex") };
+      } else if (/^\/(?:practice|river-jobs)(?:\/|$)/i.test(req.path)) {
+        return res.status(400).json({ success: false, error: "A local browser key is required." });
+      }
+      next();
+    });
+    app.get("/api/local-range-defaults", (req, res) => res.json({ success: true, defaults: rangeDefaults }));
+    app.use("/api/range-book", (req, res) => res.status(403).json({ success: false, error: "Your custom ranges are stored in this browser." }));
+    app.use("/api/practice", practiceRoutes(compute, undefined, undefined, memoryPracticeSpots(), { localData: true }));
+  } else {
+    app.use("/api/range-book", rangeBookRoutes(rangeBook));
+    app.use("/api/practice", practiceRoutes(compute, practiceProgress, undefined, practiceSpots));
+  }
 
-  app.get("/api/capabilities",(req,res)=>res.json({success:true,capabilities:capabilities(auth.preview===true)}));
+  app.get("/api/capabilities",(req,res)=>res.json({success:true,capabilities:capabilities(auth.preview===true), localData}));
 
   app.get("/api/preflop-charts", (req, res) => {
     res.json({ success: true, ...preflopCatalog() });
@@ -233,9 +253,10 @@ function createApp({ practiceProgress, practiceSpots, rangeBook, waitlist, auth,
       });
 
       let savedSpotId = null;
-      if (saveSpot) {
+      let localSpot;
+      if (saveSpot || (localData && req.body.localSaveSpot === true)) {
         const newSpot = new Spot({
-          ownerId: req.user.id,
+          ...(localData ? {} : { ownerId: req.user.id }),
           gameType,
           gameMode,
           players: players.map((player) =>
@@ -254,8 +275,13 @@ function createApp({ practiceProgress, practiceSpots, rangeBook, waitlist, auth,
           decisionAnalysis,
           tournament,
         });
-        const saved = await newSpot.save();
-        savedSpotId = saved._id;
+        if (localData) {
+          localSpot = newSpot.toObject();
+          savedSpotId = newSpot._id;
+        } else {
+          const saved = await newSpot.save();
+          savedSpotId = saved._id;
+        }
       }
 
       res.json({
@@ -273,6 +299,7 @@ function createApp({ practiceProgress, practiceSpots, rangeBook, waitlist, auth,
         ...(proposals !== undefined ? { proposals } : {}),
         evResults,
         savedSpotId,
+        ...(localSpot ? { localSpot } : {}),
       });
     } catch (err) {
       if (res.destroyed) return;
@@ -353,6 +380,7 @@ function createApp({ practiceProgress, practiceSpots, rangeBook, waitlist, auth,
 
   // 2. Get saved spots history
   app.get("/api/spots", async (req, res) => {
+    if (localData) return res.status(403).json({ success: false, error: "History is stored in this browser." });
     try {
       const spots = await Spot.find({ ownerId: req.user.id })
         .sort({ createdAt: -1 })
