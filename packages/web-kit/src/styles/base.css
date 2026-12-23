@@ -745,3 +745,23 @@ textarea:disabled {
 /* Settings grids used by the range tools. */
 .river-settings { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:16px 0; }
 @media (max-width:600px) { .river-settings { grid-template-columns:1fr; } }
+
+/* Shared entrance: blocks inside a ".roll-in" container drop in from the top, one after another. */
+@keyframes river-roll { from { opacity: 0; transform: translateY(-28px) scale(0.97); } to { opacity: 1; transform: none; } }
+.roll-in > *, .roll-in-items > * {
+  animation: river-roll 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.roll-in > :nth-child(1) { animation-delay: 0ms; }
+.roll-in > :nth-child(2) { animation-delay: 60ms; }
+.roll-in > :nth-child(3) { animation-delay: 120ms; }
+.roll-in > :nth-child(4) { animation-delay: 180ms; }
+.roll-in > :nth-child(5) { animation-delay: 240ms; }
+.roll-in > :nth-child(n + 6) { animation-delay: 300ms; }
+.roll-in-items > :nth-child(1) { animation-delay: 0ms; }
+.roll-in-items > :nth-child(2) { animation-delay: 45ms; }
+.roll-in-items > :nth-child(3) { animation-delay: 90ms; }
+.roll-in-items > :nth-child(4) { animation-delay: 135ms; }
+.roll-in-items > :nth-child(5) { animation-delay: 180ms; }
+.roll-in-items > :nth-child(6) { animation-delay: 225ms; }
+.roll-in-items > :nth-child(n + 7) { animation-delay: 270ms; }
+@media (prefers-reduced-motion: reduce) { .roll-in > *, .roll-in-items > * { animation: none; } }

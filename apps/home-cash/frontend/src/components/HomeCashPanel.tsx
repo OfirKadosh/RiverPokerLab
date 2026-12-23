@@ -257,7 +257,7 @@ export function HomeCashPanel({ ownerId, preview }: { ownerId: string; preview: 
   const busy = !!pending || saving;
 
   return (
-    <div className="home-cash">
+    <div className="home-cash roll-in">
       {preview && <p className="field-help">Preview games use temporary storage and reset when the local preview server restarts.</p>}
       {saving && <LoadingIndicator label="Saving game…" compact />}
       {notice && <p role="status" className="field-help">{notice}</p>}
