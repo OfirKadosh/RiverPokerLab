@@ -203,7 +203,7 @@ export function BankrollPanel({ preview }: { preview: boolean }) {
   );
 
   return (
-    <div className="bankroll">
+    <div className="bankroll roll-in">
       <section className="sidebar-section">
         <div className="section-heading"><h2>{ledger ? "Bankroll summary" : "Set up your bankroll"}</h2></div>
         {feedback("settings")}
@@ -273,7 +273,7 @@ export function BankrollPanel({ preview }: { preview: boolean }) {
         {!ledger.entries.length ? <p className="field-help">No entries yet.</p>
           : period && !period.entries.length ? <p className="field-help">No entries match the filters.</p>
             : period && <p className="field-help">Showing {Math.min(visibleCount, period.entries.length)} of {period.entries.length} entries, newest first.</p>}
-        <ul className="bankroll-entries">
+        <ul className="bankroll-entries roll-in-items">
           {period?.entries.slice(0, visibleCount).map((entry) => {
             const result = entryChange(entry);
             return <li key={entry.id}>
